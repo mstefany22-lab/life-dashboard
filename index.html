@@ -449,11 +449,8 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .day-fixed-controls{display:flex;align-items:center;justify-content:flex-end;gap:10px;min-width:0}
 .day-fixed-real{display:flex;align-items:center;gap:5px;color:#718096;font-size:11px;white-space:nowrap}
 .day-fixed-real input{width:68px!important;padding:6px 8px!important;border-radius:8px!important;font-size:12px;text-align:center;font-variant-numeric:tabular-nums}
-.day-fixed-check{display:flex;align-items:center;gap:5px;color:#718096;font-size:11px;white-space:nowrap}
-.day-fixed-done-btn{min-height:40px;min-width:104px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border:1px solid #C9D4DF;border-radius:9px;background:#FFFFFF;color:#526579;font:600 12px Inter,ui-sans-serif,system-ui;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.day-fixed-done-btn.is-done{background:#E7F3E9;border-color:#B8D8C0;color:#36734F}
-.day-fixed-done-btn:active{transform:scale(.98)}
-.day-fixed-done-btn .done-mark{font-size:15px;line-height:1}
+.day-fixed-check{display:flex;align-items:center;gap:5px;color:#718096;font-size:11px;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.day-fixed-check input{width:18px;height:18px;min-width:18px;accent-color:#365B7D;cursor:pointer;touch-action:manipulation}
 .day-fixed-edit{border:1px solid #DCE5ED;background:#FFFFFF;color:#365B7D;border-radius:8px;padding:7px 11px;font-size:11px;font-weight:600}
 .day-fixed-edit:hover{background:#F1F5F9}
 .day-fixed-row.done{background:#E7F3E9;border-color:#C9E2CE;box-shadow:0 2px 8px rgba(54,115,79,.06)}
@@ -919,7 +916,7 @@ function renderDay(){
    '<div class="day-fixed-main"><strong>'+esc(a.name)+'</strong><div class="meta">'+esc(meta)+'</div></div>'+
    '<div class="day-fixed-controls">'+(a.checklist&&kind!=="project"?'<button type="button" class="day-fixed-edit" onclick="'+(kind==="exercise"?'openExerciseChecklist(\''+id+'\',\''+d+'\')':'openActivityChecklist(\''+id+'\')')+'">☑ Checklist</button>':'')+
    '<label class="day-fixed-real"><span>Real</span><input type="number" min="0" step="0.25" value="'+(actualValue?String(actualValue).replace(".",","):"0")+'" aria-label="Horas realizadas para '+esc(a.name)+'" onchange="setFixedActual(\''+kind+'\',\''+id+'\',this.value)"><span>h</span></label>'+
-   '<button type="button" class="day-fixed-done-btn '+(done?"is-done":"")+'" aria-pressed="'+(done?"true":"false")+'" onclick="setFixedDone(\''+kind+'\',\''+id+'\',\''+d+'\','+(done?"false":"true")+')"><span class="done-mark">'+(done?"✓":"○")+'</span><span>'+(done?"Concluída":"Concluir")+'</span></button>'+
+   '<label class="day-fixed-check"><input type="checkbox" '+(done?"checked":"")+' onclick="setFixedDone(\''+kind+'\',\''+id+'\',\''+d+'\',this.checked)"><span>Concluída</span></label>'+
    '<button type="button" class="day-fixed-edit" onclick="'+edit+'">Editar</button>'+
    '</div></article>';
  }

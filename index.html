@@ -904,7 +904,8 @@ function renderDay(){
   return '<article class="day-fixed-row '+(done?"done":"")+'">'+
    '<div class="day-fixed-time">'+esc(time)+'</div>'+
    '<div class="day-fixed-main"><strong>'+esc(a.name)+'</strong><div class="meta">'+esc(meta)+'</div></div>'+
-   '<div class="day-fixed-controls"><label class="day-fixed-real"><span>Real</span><input type="number" min="0" step="0.25" value="'+(actualValue?String(actualValue).replace(".",","):"0")+'" aria-label="Horas realizadas para '+esc(a.name)+'" onchange="setFixedActual(\''+kind+'\',\''+id+'\',this.value)"><span>h</span></label>'+
+   '<div class="day-fixed-controls">'+(a.checklist&&kind!=="project"?'<button type="button" class="day-fixed-edit" onclick="'+(kind==="exercise"?'openExerciseChecklist(\''+id+'\',\''+d+'\')':'openActivityChecklist(\''+id+'\')')+'">☑ Checklist</button>':'')+
+   '<label class="day-fixed-real"><span>Real</span><input type="number" min="0" step="0.25" value="'+(actualValue?String(actualValue).replace(".",","):"0")+'" aria-label="Horas realizadas para '+esc(a.name)+'" onchange="setFixedActual(\''+kind+'\',\''+id+'\',this.value)"><span>h</span></label>'+
    '<label class="day-fixed-check"><input type="checkbox" '+(done?"checked":"")+' onchange="setFixedDone(\''+kind+'\',\''+id+'\',\''+d+'\',this.checked)"><span>Concluída</span></label>'+
    '<button type="button" class="day-fixed-edit" onclick="'+edit+'">Editar</button>'+
    '</div></article>';
@@ -963,38 +964,34 @@ window.editActivity=id=>{
 window.toggleActivityStatus=id=>{if(String(id).startsWith("rec-")){const match=String(id).match(/^rec-(.+)-(\d{4}-\d{2}-\d{2})$/);if(!match)return;const rid=match[1],date=match[2],t=data.recurringTasks.find(x=>x.id===rid);if(!t)return;t.completedDates=t.completedDates||[];t.completedDates=t.completedDates.includes(date)?t.completedDates.filter(x=>x!==date):[...t.completedDates,date]}else{let a=data.activities.find(x=>x.id===id);if(!a)return;a.status=a.status==="Concluída"?"Pendente":"Concluída"}save();renderDay()};
 window.toggleProjectActionStatus=(pid,aid)=>{const a=projectActionSource(pid,aid);if(!a)return;setProjectActionStatus(pid,aid,a.status==="Concluída"?"Pendente":"Concluída")};
 window.openActivityChecklist=id=>{
- let a=null;
- const activityId=String(id);
- if(activityId.startsWith("rec-")){
-  const match=activityId.match(/^rec-(.+)-(\d{4}-\d{2}-\d{2})$/);
-  if(match){
-   const task=data.recurringTasks.find(x=>String(x.id)===match[1]);
-   if(task)a={...task,id:activityId,date:match[2]};
-  }
+ const activityId=String(id),isRecurring=activityId.startsWith("rec-");
+ let activity=null,date="";
+ if(isRecurring){
+  const match=activityId.match(/^rec-(.+)-(\\d{4}-\\d{2}-\\d{2})$/);
+  if(match){activity=data.recurringTasks.find(x=>String(x.id)===match[1])||null;date=match[2]}
  }else{
-  a=data.activities.find(x=>String(x.id)===activityId);
+  activity=data.activities.find(x=>String(x.id)===activityId)||null;
+  date=activity?.date||document.getElementById("dayDate")?.value||today;
  }
- if(!a){alert("Não encontrei esta atividade para abrir o checklist.");return}
- const checklist=data.checklists.find(x=>String(x.id)===String(a.checklist)||String(x.name)===String(a.checklist));
- if(!checklist){alert("Esta atividade não tem checklist associado.");return}
- if(!Array.isArray(checklist.run)||checklist.runDate!==a.date){
-  checklist.run=(checklist.items||[]).map(()=>false);
-  checklist.runDate=a.date;
-  save();
- }
- checklist.items=(checklist.items||[]).flatMap(item=>String(item.text??item).split(/\r?\n/).filter(text=>text.trim()).map(text=>({text:text.trim(),notes:""})));
- if(!Array.isArray(checklist.run)||checklist.run.length!==checklist.items.length||checklist.runDate!==a.date){
-  checklist.run=checklist.items.map(()=>false);
-  checklist.runDate=a.date;
-  save();
- }
- const items=checklist.items;
- openModal(checklist.name,`<p class="muted small">${pillars[a.pillar]||""} · Execução em ${String(a.date||"").split("-").reverse().join("/")}</p>${items.map((it,i)=>`<label class="checkline ${checklist.run[i]?"done":""}"><input type="checkbox" data-check="${i}" ${checklist.run[i]?"checked":""}><span>${esc(it.text||it)}</span></label>`).join("")}<p class="muted small">${checklist.run.filter(Boolean).length} de ${items.length} concluídos nesta execução.</p>`,()=>{});
- document.querySelectorAll("#modalBody [data-check]").forEach(el=>el.onchange=()=>{
-  checklist.run[+el.dataset.check]=el.checked;
-  save();
-  window.openActivityChecklist(id);
- });
+ if(!activity){alert("Não encontrei esta atividade para abrir o checklist.");return}
+ const checklist=data.checklists.find(x=>String(x.id)===String(activity.checklist)||String(x.name)===String(activity.checklist));
+ if(!checklist){alert("Esta atividade não tem checklist associado. Edite a atividade e selecione um checklist.");return}
+ const items=(checklist.items||[]).flatMap(item=>String(item.text??item).split(/\\r?\\n/).filter(text=>text.trim()).map(text=>text.trim()));
+ if(!items.length){alert("O checklist associado não possui itens.");return}
+ activity.checklistRuns=activity.checklistRuns&&typeof activity.checklistRuns==="object"?activity.checklistRuns:{};
+ const run=Array.isArray(activity.checklistRuns[date])?activity.checklistRuns[date]:items.map(()=>false);
+ const draw=()=>{
+  openModal(checklist.name,`<p class="muted small">${esc(activity.name)} · ${pillars[Number(activity.pillar)||0]||""} · Execução em ${String(date).split("-").reverse().join("/")}</p>${items.map((item,i)=>`<label class="checkline ${run[i]?"done":""}"><input type="checkbox" data-check="${i}" ${run[i]?"checked":""}><span>${esc(item)}</span></label>`).join("")}<p class="muted small">${run.filter(Boolean).length} de ${items.length} concluídos nesta execução.</p>`,()=>{});
+  document.querySelectorAll("#modalBody [data-check]").forEach(el=>el.onchange=()=>{
+   run[Number(el.dataset.check)]=el.checked;
+   activity.checklistRuns[date]=run.slice();
+   save();
+   const label=el.closest(".checkline");if(label)label.classList.toggle("done",el.checked);
+   const summary=document.querySelector("#modalBody .muted.small:last-child");
+   if(summary)summary.textContent=run.filter(Boolean).length+" de "+items.length+" concluídos nesta execução.";
+  });
+ };
+ draw();
 };
 
 window.deleteActivity=id=>{

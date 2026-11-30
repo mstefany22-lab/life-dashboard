@@ -1552,7 +1552,24 @@ function renderRecurringPanel(){
   return '<article class="recurring-card"><span class="recurring-color" style="background:'+(colors[Number(t.pillar)||0]||"#8a98a8")+'"></span><div class="recurring-main"><strong>'+esc(t.name||"Atividade sem nome")+'</strong><div class="recurring-meta">'+esc(details)+'</div></div><span class="recurring-status '+state+'">'+stateLabel+'</span><div class="recurring-actions"><button type="button" title="Editar recorrência" onclick="window.editRecurringSeries(\''+id+'\')">✎</button><button type="button" title="Excluir recorrência" onclick="window.deleteRecurringSeries(\''+id+'\')">×</button></div></article>';
  }).join("");
 }
-window.editRecurringSeries=id=>{const t=data.recurringTasks.find(x=>String(x.id)===String(id));if(t)window.editActivity("rec-"+t.id+"-"+t.startDate)};
+window.editRecurringSeries=id=>{
+ const t=(data.recurringTasks||[]).find(x=>String(x.id)===String(id));if(!t)return;
+ const pillarOptions=pillars.map((p,i)=>'<option value="'+i+'" '+(Number(t.pillar||0)===i?'selected':'')+'>'+esc(p)+'</option>').join("");
+ openModal("Editar atividade recorrente",`<form><div class="form-grid">
+  <div class="field full"><label>Nome da atividade</label><input name="name" required maxlength="120" value="${esc(t.name||"")}"></div>
+  <div class="field"><label>Pilar</label><select name="pillar">${pillarOptions}</select></div>
+  <div class="field"><label>Início</label><input name="start" type="time" value="${esc(t.start||"")}"></div>
+  <div class="field"><label>Término</label><input name="end" type="time" value="${esc(t.end||"")}"></div>
+  <div class="field full"><label>Checklist associado</label><select name="checklist"><option value="">Nenhum</option>${data.checklists.map(c=>'<option value="'+esc(c.id)+'" '+(String(t.checklist||"")===String(c.id)?'selected':'')+'>'+esc(c.name)+'</option>').join("")}</select></div>
+  <div class="field full"><label>Observações</label><textarea name="notes">${esc(t.notes||"")}</textarea></div>
+ </div><p class="small muted" style="margin:12px 0 0">As alterações serão replicadas para todas as ocorrências desta atividade recorrente. Conclusões e horas realizadas de cada dia serão preservadas.</p><div style="margin-top:16px;display:flex;justify-content:flex-end"><button class="btn primary">Salvar alterações</button></div></form>`,f=>{
+  const changes={name:f.get("name"),pillar:Number(f.get("pillar")||0),start:f.get("start"),end:f.get("end"),checklist:f.get("checklist"),notes:f.get("notes")};
+  Object.assign(t,changes);
+  // Remove somente sobrescritas antigas desses campos para que a série atualizada prevaleça em todos os dias.
+  Object.values(t.occurrenceOverrides||{}).forEach(o=>{if(!o||typeof o!=="object")return;["name","pillar","start","end","checklist","notes"].forEach(k=>delete o[k])});
+  save();renderAll();
+ });
+};
 window.deleteRecurringSeries=id=>{
  const t=data.recurringTasks.find(x=>String(x.id)===String(id));if(!t)return;
  if(!confirm('Excluir a recorrência "'+(t.name||"Atividade")+'" e removê-la das próximas agendas?'))return;

@@ -1079,11 +1079,13 @@ window.deleteChecklist=id=>{
  data.checklists=data.checklists.filter(x=>String(x.id)!==String(id));save();renderChecklist();return true;
 };
 function checklistForm(existing){
+ const removedItemIds=[];
  const initialItems=(existing?.items||[]).map((item,index)=>{const value=typeof item==="string"?{text:item}:item;return {id:value.id||("legacy-"+String(existing.id)+"-"+index+"-"+String(value.text??"").slice(0,32)),text:String(value.text??"")};});
  const rows=initialItems.length?initialItems:[{id:"",text:""}];
  openModal(existing?"Editar checklist":"Novo checklist",`<form id="checklistEditor"><div class="form-grid">${field("Nome","name")}<div class="field full"><label for="checklistTags">Tags</label><input id="checklistTags" name="tags" type="text" placeholder="Ex.: Casa, Rotina, Trabalho"><small class="muted">Separe as tags por vírgula. Você pode usar várias tags no mesmo checklist.</small></div><div class="field full"><label>Itens do checklist</label><div id="checklistEditorItems" style="display:grid;gap:8px"></div><button type="button" class="btn" id="addChecklistItem" style="margin-top:10px">＋ Adicionar item</button><p class="small muted" style="margin:8px 0 0">Cada item terá seu próprio checkbox quando o checklist for aberto em uma atividade.</p></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px">${existing?'<button type="button" class="btn danger" id="deleteChecklistFromEditor">Excluir checklist</button>':'<span></span>'}<button class="btn primary">Salvar checklist</button></div></form>`,f=>{
   const items=[...document.querySelectorAll("#checklistEditorItems [data-checklist-text]")].map(input=>({id:input.dataset.itemId||crypto.randomUUID(),text:input.value.trim(),notes:""})).filter(item=>item.text);
   if(!items.length){alert("Adicione pelo menos um item ao checklist.");return}
+  if(existing&&removedItemIds.length){data.deletedChecklistItems=data.deletedChecklistItems||{};const key=String(existing.id),removed=data.deletedChecklistItems[key]||[];data.deletedChecklistItems[key]=[...new Set([...removed,...removedItemIds].map(String))];}
   const tags=[...new Set(String(f.get("tags")||"").split(",").map(t=>t.trim()).filter(Boolean))];
   const saved={id:existing?.id||crypto.randomUUID(),name:f.get("name"),tags,items};
   if(existing)data.checklists=data.checklists.map(x=>String(x.id)===String(existing.id)?saved:x);else data.checklists.push(saved);
@@ -1101,12 +1103,7 @@ function checklistForm(existing){
   const input=document.createElement("input");input.type="text";input.value=value;input.placeholder="Descreva o item";input.dataset.itemId=itemId;input.setAttribute("data-checklist-text","");input.style.cssText="flex:1;min-width:0;border:0;box-shadow:none;padding:5px 2px;background:transparent";
   const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remover item";remove.className="icon-btn";remove.onclick=()=>{
    const removedId=input.dataset.itemId;
-   if(existing&&removedId){
-    data.deletedChecklistItems=data.deletedChecklistItems||{};
-    const key=String(existing.id),removed=data.deletedChecklistItems[key]||[];
-    if(!removed.map(String).includes(String(removedId)))data.deletedChecklistItems[key]=[...removed,String(removedId)];
-    save();
-   }
+   if(existing&&removedId&&!removedItemIds.map(String).includes(String(removedId)))removedItemIds.push(String(removedId));
    row.remove();
   };
   row.append(box,input,remove);host.append(row);

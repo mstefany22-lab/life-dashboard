@@ -957,7 +957,7 @@ window.setFixedDone=(kind,id,date,checked)=>{
   const suffix="-"+date;
   const recurringId=String(id).startsWith("rec-")&&String(id).endsWith(suffix)?String(id).slice(4,-suffix.length):"";
   const t=(data.recurringTasks||[]).find(x=>String(x.id)===recurringId);
-  if(t){t.completedDates=Array.isArray(t.completedDates)?t.completedDates:[];t.completedDates=t.completedDates.filter(x=>x!==date);if(checked)t.completedDates.push(date)}
+  if(t){t.completedDates=Array.isArray(t.completedDates)?t.completedDates:[];t.completedDates=t.completedDates.filter(x=>x!==date);if(checked)t.completedDates.push(date);t.occurrenceOverrides=t.occurrenceOverrides||{};t.occurrenceOverrides[date]={...(t.occurrenceOverrides[date]||{}),status:checked?"Concluída":"Pendente"}}
  }else if(kind==="project"){
   const a=(data.projects||[]).flatMap(p=>p.actions||[]).find(x=>String(x.id)===String(id))||(data.standaloneActions||[]).find(x=>String(x.id)===String(id));
   if(a)applyActionLifecycle(a,checked?"Concluída":"Próximas ações");

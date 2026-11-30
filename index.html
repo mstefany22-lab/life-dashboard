@@ -704,7 +704,7 @@ function mergeCloudData(local,remote){
  };
  const merged=merge(local||{},remote||{});
  merged.deletedChecklistIds=[...new Set([...(local.deletedChecklistIds||[]),...(remote.deletedChecklistIds||[])].map(String))];
- merged.deletedChecklistItems={...(remote.deletedChecklistItems||{}),...(local.deletedChecklistItems||{})};
+ merged.deletedChecklistItems={};for(const key of new Set([...Object.keys(remote.deletedChecklistItems||{}),...Object.keys(local.deletedChecklistItems||{})]))merged.deletedChecklistItems[key]=[...new Set([...(remote.deletedChecklistItems?.[key]||[]),...(local.deletedChecklistItems?.[key]||[])].map(String))];
  const deletedChecklists=new Set(merged.deletedChecklistIds);
  merged.checklists=(merged.checklists||[]).filter(c=>!deletedChecklists.has(String(c.id))).map(c=>{
   const removed=new Set((merged.deletedChecklistItems[String(c.id)]||[]).map(String));

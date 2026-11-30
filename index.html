@@ -893,7 +893,7 @@ function renderDayHistory(){
 }
 function renderDay(){
  const d=document.getElementById("dayDate").value||today,dateObj=new Date(d+"T12:00:00");renderDayBrainDump(d);
- const recurring=data.recurringTasks.filter(t=>{if(d<t.startDate||(t.until&&d>t.until)||(t.excludedDates||[]).includes(d))return false;const st=new Date(t.startDate+"T12:00:00");return t.frequency==="daily"||(t.frequency==="weekly"&&(t.days?.length?t.days.includes(dateObj.getDay()):dateObj.getDay()===st.getDay()))||(t.frequency==="monthly"&&dateObj.getDate()===st.getDate())}).map(t=>({...t,id:"rec-"+t.id+"-"+d,date:d,recurringId:t.id,status:(t.completedDates||[]).includes(d)?"Concluída":"Pendente",kind:"recurring"}));
+ const recurring=data.recurringTasks.filter(t=>{if(d<t.startDate||(t.until&&d>t.until)||(t.excludedDates||[]).includes(d))return false;const st=new Date(t.startDate+"T12:00:00");return t.frequency==="daily"||(t.frequency==="weekly"&&(t.days?.length?t.days.includes(dateObj.getDay()):dateObj.getDay()===st.getDay()))||(t.frequency==="monthly"&&dateObj.getDate()===st.getDate())}).map(t=>({...t,...((t.occurrenceOverrides||{})[d]||{}),id:"rec-"+t.id+"-"+d,date:d,recurringId:t.id,status:(t.completedDates||[]).includes(d)?"Concluída":(((t.occurrenceOverrides||{})[d]||{}).status||"Pendente"),kind:"recurring"}));
  const personal=data.activities.filter(a=>a.date===d).map(a=>({...a,kind:"personal"}));
  const projectFixed=allProjectActions().filter(a=>(a.plannedDate||a.start)===d&&a.status!=="Cancelada").map(a=>({...a,kind:"project",actionId:a.id,projectId:a.projectId||"independent",pillar:Number(a.pillar)||0}));
  const exerciseFixed=(data.exerciseActivities||[]).filter(a=>(a.days||[]).includes(dateObj.getDay())).map(a=>({...a,kind:"exercise",status:(a.completedDates||[]).includes(d)?"Concluída":"Pendente"}));
@@ -941,8 +941,9 @@ window.setFixedActual=(kind,id,value)=>{
  let target=null;
  if(kind==="personal")target=data.activities.find(x=>String(x.id)===String(id));
  if(kind==="recurring"){
-  const match=String(id).match(/^rec-(.+)-(\\d{4}-\\d{2}-\\d{2})$/);
-  if(match)target=data.recurringTasks.find(x=>String(x.id)===match[1]);
+  const suffix="-"+date,recurringId=String(id).startsWith("rec-")&&String(id).endsWith(suffix)?String(id).slice(4,-suffix.length):"";
+  target=(data.recurringTasks||[]).find(x=>String(x.id)===recurringId);
+  if(target){target.occurrenceOverrides=target.occurrenceOverrides||{};target.occurrenceOverrides[date]={...(target.occurrenceOverrides[date]||{}),actual:parsed};save();renderDay();return}
  }
  if(kind==="project")target=allProjectActions().find(x=>String(x.id)===String(id));
  if(kind==="exercise")target=(data.exerciseActivities||[]).find(x=>String(x.id)===String(id));
@@ -966,22 +967,33 @@ window.setFixedDone=(kind,id,date,checked)=>{
  save();renderDay();
 };
 window.editActivity=id=>{
- let recurring=id.startsWith("rec-"), date="", target;
- if(recurring){const match=String(id).match(/^rec-(.+)-(\d{4}-\d{2}-\d{2})$/);if(!match)return;date=match[2];const rid=match[1];target=data.recurringTasks.find(x=>x.id===rid)}
- else target=data.activities.find(x=>x.id===id);
- if(!target)return;
- let a=target, isSeries=recurring;
- let days=a.days||[], dateValue=recurring?a.startDate:a.date;
- openModal("Editar atividade",`<form><div class="form-grid">${field("Nome da atividade","name")}${pillarSelect()}${field("Início","start","time","required")}${field("Término","end","time","required")}${field("Horas realizadas","actual","number",'step="0.25" min="0"') }<div class="field"><label>Status</label><select name="status"><option>Pendente</option><option>Em andamento</option><option>Concluída</option></select></div><div class="field full"><label>Checklist associado</label><select name="checklist"><option value="">Nenhum</option>${data.checklists.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>${isSeries?`<div class="field full"><label>Recorrência</label><select name="repeat"><option value="daily">Todos os dias</option><option value="weekly">Dias específicos da semana</option><option value="monthly">Todo mês</option></select></div><div class="field full" id="editDays"><label>Dias da semana</label><div class="weekday-options">${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>`<label class="weekday-option"><input type="checkbox" name="repeatDays" value="${i}" ${days.includes(i)?"checked":""}> ${d}</label>`).join("")}</div></div><div class="field full">${field("Repetir até","until","date")}</div>`:""}<div class="field full"><label>Observações</label><textarea name="notes"></textarea></div></div><div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px"><button type="button" class="btn" style="color:#A33B3B;border-color:#E8CACA" data-delete-current>Excluir</button><button class="btn primary">Salvar alterações</button></div></form>`,f=>{
- Object.assign(target,{name:f.get("name"),pillar:+f.get("pillar"),start:f.get("start"),end:f.get("end"),actual:+f.get("actual")||0,status:f.get("status"),checklist:f.get("checklist"),notes:f.get("notes")});
- if(isSeries){let repeat=f.get("repeat"),selected=f.getAll("repeatDays").map(Number);if(repeat==="weekly"&&!selected.length){alert("Selecione pelo menos um dia da semana.");return}target.frequency=repeat;target.days=repeat==="weekly"?selected:[];target.until=f.get("until")||""}
- save();renderAll()
- });
- let form=document.querySelector("#modalBody form");
- const deleteButton=document.querySelector("#modalBody [data-delete-current]");if(deleteButton)deleteButton.onclick=()=>{if(deleteActivity(id))document.getElementById("modal").classList.remove("open")};
- form.elements.name.value=a.name||"";form.elements.pillar.value=String(a.pillar??0);form.elements.start.value=a.start||"";form.elements.end.value=a.end||"";form.elements.actual.value=a.actual??0;form.elements.status.value=a.status||"Pendente";form.elements.checklist.value=a.checklist||"";form.elements.notes.value=a.notes||"";
- if(isSeries){form.elements.repeat.value=a.frequency||"weekly";form.elements.until.value=a.until||"";document.getElementById("editDays").style.display=form.elements.repeat.value==="weekly"?"block":"none";form.elements.repeat.onchange=e=>document.getElementById("editDays").style.display=e.target.value==="weekly"?"block":"none"}
-};
+  const recurring=String(id).startsWith("rec-");
+  let date="",target,occurrence=null;
+  if(recurring){
+   const suffixMatch=String(id).match(/^rec-(.+)-(\\d{4}-\\d{2}-\\d{2})$/);if(!suffixMatch)return;
+   date=suffixMatch[2];target=(data.recurringTasks||[]).find(x=>String(x.id)===suffixMatch[1]);if(!target)return;
+   occurrence={...target,...((target.occurrenceOverrides||{})[date]||{}),status:(target.completedDates||[]).includes(date)?"Concluída":"Pendente"};
+  }else{target=(data.activities||[]).find(x=>String(x.id)===String(id));if(!target)return}
+  const a=recurring?occurrence:target;
+  openModal(recurring?"Editar ocorrência do dia":"Editar atividade",`<form><div class="form-grid">${field("Nome da atividade","name")}${pillarSelect()}${field("Início","start","time","required")}${field("Término","end","time","required")}${field("Horas realizadas","actual","number",'step="0.25" min="0"') }<div class="field"><label>Status</label><select name="status"><option>Pendente</option><option>Em andamento</option><option>Concluída</option></select></div><div class="field full"><label>Checklist associado</label><select name="checklist"><option value="">Nenhum</option>${data.checklists.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div><div class="field full"><label>Observações</label><textarea name="notes"></textarea></div></div>${recurring?'<p class="small muted" style="margin:12px 0 0">As alterações serão aplicadas somente em '+new Date(date+"T12:00:00").toLocaleDateString("pt-BR")+'. Os demais dias da recorrência permanecerão iguais.</p>':""}<div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center;gap:10px"><button type="button" class="btn" style="color:#A33B3B;border-color:#E8CACA" data-delete-current>Excluir</button><button class="btn primary">Salvar alterações</button></div></form>`,f=>{
+   const changes={name:f.get("name"),pillar:+f.get("pillar"),start:f.get("start"),end:f.get("end"),actual:+f.get("actual")||0,checklist:f.get("checklist"),notes:f.get("notes")};
+   const status=f.get("status");
+   if(recurring){
+    target.occurrenceOverrides=target.occurrenceOverrides||{};
+    target.occurrenceOverrides[date]={...(target.occurrenceOverrides[date]||{}),...changes};
+    target.completedDates=Array.isArray(target.completedDates)?target.completedDates:[];
+    target.completedDates=target.completedDates.filter(x=>x!==date);
+    if(status==="Concluída")target.completedDates.push(date);
+    // Status "Em andamento" é específico desta ocorrência.
+    target.occurrenceOverrides[date].status=status;
+   }else Object.assign(target,{...changes,status});
+   save();renderAll()
+  });
+  const form=document.querySelector("#modalBody form");
+  const deleteButton=document.querySelector("#modalBody [data-delete-current]");
+  if(deleteButton)deleteButton.onclick=()=>{if(deleteActivity(id))document.getElementById("modal").classList.remove("open")};
+  form.elements.name.value=a.name||"";form.elements.pillar.value=String(a.pillar??0);form.elements.start.value=a.start||"";form.elements.end.value=a.end||"";form.elements.actual.value=a.actual??0;form.elements.status.value=a.status||"Pendente";form.elements.checklist.value=a.checklist||"";form.elements.notes.value=a.notes||"";
+ };
 window.toggleActivityStatus=id=>{if(String(id).startsWith("rec-")){const match=String(id).match(/^rec-(.+)-(\d{4}-\d{2}-\d{2})$/);if(!match)return;const rid=match[1],date=match[2],t=data.recurringTasks.find(x=>x.id===rid);if(!t)return;t.completedDates=t.completedDates||[];t.completedDates=t.completedDates.includes(date)?t.completedDates.filter(x=>x!==date):[...t.completedDates,date]}else{let a=data.activities.find(x=>x.id===id);if(!a)return;a.status=a.status==="Concluída"?"Pendente":"Concluída"}save();renderDay()};
 window.toggleProjectActionStatus=(pid,aid)=>{const a=projectActionSource(pid,aid);if(!a)return;setProjectActionStatus(pid,aid,a.status==="Concluída"?"Pendente":"Concluída")};
 window.openActivityChecklist=id=>{

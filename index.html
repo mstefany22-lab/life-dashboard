@@ -453,8 +453,11 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .day-fixed-check input{width:16px;height:16px;accent-color:#365B7D}
 .day-fixed-edit{border:1px solid #DCE5ED;background:#FFFFFF;color:#365B7D;border-radius:8px;padding:7px 11px;font-size:11px;font-weight:600}
 .day-fixed-edit:hover{background:#F1F5F9}
-.day-fixed-row.done{background:#F8FAFC}
-.day-fixed-row.done .day-fixed-main strong{text-decoration:line-through;color:#7C8998}
+.day-fixed-row.done{background:#E7F3E9;border-color:#C9E2CE;box-shadow:0 2px 8px rgba(54,115,79,.06)}
+.day-fixed-row.done .day-fixed-time{color:#36734F}
+.day-fixed-row.done .day-fixed-main strong{text-decoration:line-through;color:#64836C}
+.day-fixed-row.done .day-fixed-main .meta{color:#78917D}
+.day-fixed-row.done .day-fixed-check{color:#36734F}
 @media(max-width:900px){
  .day-fixed-row{grid-template-columns:110px minmax(0,1fr);gap:8px 12px}
  .day-fixed-controls{grid-column:2;justify-content:flex-start;flex-wrap:wrap}

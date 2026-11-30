@@ -970,7 +970,7 @@ window.editActivity=id=>{
   const recurring=String(id).startsWith("rec-");
   let date="",target,occurrence=null;
   if(recurring){
-   const suffixMatch=String(id).match(/^rec-(.+)-(\\d{4}-\\d{2}-\\d{2})$/);if(!suffixMatch)return;
+   const suffixMatch=String(id).match(/^rec-(.+)-(\d{4}-\d{2}-\d{2})$/);if(!suffixMatch)return;
    date=suffixMatch[2];target=(data.recurringTasks||[]).find(x=>String(x.id)===suffixMatch[1]);if(!target)return;
    occurrence={...target,...((target.occurrenceOverrides||{})[date]||{}),status:(target.completedDates||[]).includes(date)?"Concluída":"Pendente"};
   }else{target=(data.activities||[]).find(x=>String(x.id)===String(id));if(!target)return}

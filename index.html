@@ -250,7 +250,14 @@ textarea.journal{min-height:120px}
 @media(max-width:650px){.exercise-board{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.exercise-day{min-height:180px}.exercise-day-head{padding:9px 8px}.exercise-day-list{padding:6px}.exercise-card{padding:8px}.exercise-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 
-.day-fixed-list{display:grid;gap:8px;margin-bottom:24px}
+.day-fixed-list{display:grid;gap:22px;margin-bottom:24px}
+.day-period{display:grid;gap:8px;min-width:0}
+.day-period-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 13px;border-radius:12px;background:#EAF0F6;border:1px solid #DCE5ED}
+.day-period-head h3{margin:0;color:#243247;font-size:14px;font-weight:700}
+.day-period-head span{font-size:11px;color:#66758A}
+.day-period-count{white-space:nowrap}
+.day-period-afternoon .day-period-head{background:#EAF2EC;border-color:#D8E7DC}
+.day-period-night .day-period-head{background:#EDEAF4;border-color:#E0DCEC}
 .day-fixed-card{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border:1px solid var(--line);border-left:5px solid var(--fixed-color,#8aa0b8);border-radius:12px;min-width:0}
 .day-fixed-main{flex:1;min-width:0}.day-fixed-main strong{display:block;font-size:13px;overflow-wrap:anywhere}.day-fixed-main .meta,.project-task-card .meta,.day-history-card .meta{font-size:11px;color:var(--muted);margin-top:3px}
 .day-fixed-status{font-size:10px;color:#687789;background:#f0f3f6;border-radius:20px;padding:4px 8px;white-space:nowrap}
@@ -910,7 +917,16 @@ function renderDay(){
    '<button type="button" class="day-fixed-edit" onclick="'+edit+'">Editar</button>'+
    '</div></article>';
  }
- host.innerHTML=fixed.length?fixed.map(card).join(""):'<div class="board-note">Nenhum compromisso para esta data. Cadastre um compromisso ou configure uma recorrência.</div>';
+ const periods=[
+  {key:"morning",title:"☀️ Manhã",range:"05:00 – 12:00",test:h=>h<12},
+  {key:"afternoon",title:"🌤️ Tarde",range:"12:00 – 18:00",test:h=>h>=12&&h<18},
+  {key:"night",title:"🌙 Noite",range:"18:00 – 23:00",test:h=>h>=18}
+ ];
+ const grouped=periods.map(period=>{
+  const items=fixed.filter(a=>{const value=a.start||a.startTime||"";if(!value)return period.key==="morning";const hour=Number(value.split(":")[0]);return period.test(Number.isFinite(hour)?hour:0)});
+  return items.length?'<section class="day-period day-period-'+period.key+'"><div class="day-period-head"><div><h3>'+period.title+'</h3><span>'+period.range+'</span></div><span class="day-period-count">'+items.length+' '+(items.length===1?'compromisso':'compromissos')+'</span></div>'+items.map(card).join("")+'</section>':"";
+ }).join("");
+ host.innerHTML=grouped||'<div class="board-note">Nenhum compromisso para esta data. Cadastre um compromisso ou configure uma recorrência.</div>';
  const planned=fixed.reduce((sum,a)=>sum+(a.kind==="exercise"?(Number(a.minutes)||0)/60:a.kind==="project"?Number(a.plannedHours??a.estimate??0):duration(a)),0),actual=fixed.reduce((sum,a)=>sum+(a.kind==="exercise"?(a.status==="Concluída"?(Number(a.minutes)||0)/60:0):Number(a.actual)||0),0),done=fixed.filter(a=>a.status==="Concluída").length;
  document.getElementById("plannedHours").textContent=planned.toFixed(1).replace(".",",")+"h";document.getElementById("actualHours").textContent=actual.toFixed(1).replace(".",",")+"h";document.getElementById("execution").textContent=(fixed.length?Math.round(done/fixed.length*100):0)+"%";document.getElementById("doneCount").textContent=done;document.getElementById("doneCountDetail").textContent="de "+fixed.length+" atividades fixas";
  renderProjectActionKanban();renderDayHistory()

@@ -916,7 +916,7 @@ function renderDay(){
    '<div class="day-fixed-main"><strong>'+esc(a.name)+'</strong><div class="meta">'+esc(meta)+'</div></div>'+
    '<div class="day-fixed-controls">'+(a.checklist&&kind!=="project"?'<button type="button" class="day-fixed-edit" onclick="'+(kind==="exercise"?'openExerciseChecklist(\''+id+'\',\''+d+'\')':'openActivityChecklist(\''+id+'\')')+'">☑ Checklist</button>':'')+
    '<label class="day-fixed-real"><span>Real</span><input type="number" min="0" step="0.25" value="'+(actualValue?String(actualValue).replace(".",","):"0")+'" aria-label="Horas realizadas para '+esc(a.name)+'" onchange="setFixedActual(\''+kind+'\',\''+id+'\',this.value)"><span>h</span></label>'+
-   '<label class="day-fixed-check"><input type="checkbox" '+(done?"checked":"")+' onclick="setFixedDone(\''+kind+'\',\''+id+'\',\''+d+'\',this.checked)"><span>Concluída</span></label>'+
+   '<label class="day-fixed-check"><input type="checkbox" '+(done?"checked":"")+' onchange="setFixedDone(\''+kind+'\',\''+id+'\',\''+d+'\',this.checked)"><span>Concluída</span></label>'+
    '<button type="button" class="day-fixed-edit" onclick="'+edit+'">Editar</button>'+
    '</div></article>';
  }
@@ -951,13 +951,15 @@ window.setFixedActual=(kind,id,value)=>{
 };
 window.setFixedDone=(kind,id,date,checked)=>{
  if(kind==="personal"){
-  const a=data.activities.find(x=>String(x.id)===String(id));if(a)a.status=checked?"Concluída":"Pendente";
+  const a=(data.activities||[]).find(x=>String(x.id)===String(id));if(a)a.status=checked?"Concluída":"Pendente";
  }else if(kind==="recurring"){
-  const match=String(id).match(/^rec-(.+)-(\\d{4}-\\d{2}-\\d{2})$/);
-  const t=match&&data.recurringTasks.find(x=>String(x.id)===match[1]);
+  const suffix="-"+date;
+  const recurringId=String(id).startsWith("rec-")&&String(id).endsWith(suffix)?String(id).slice(4,-suffix.length):"";
+  const t=(data.recurringTasks||[]).find(x=>String(x.id)===recurringId);
   if(t){t.completedDates=Array.isArray(t.completedDates)?t.completedDates:[];t.completedDates=t.completedDates.filter(x=>x!==date);if(checked)t.completedDates.push(date)}
  }else if(kind==="project"){
-  const a=allProjectActions().find(x=>String(x.id)===String(id));if(a)applyActionLifecycle(a,checked?"Concluída":"Pendente")
+  const a=(data.projects||[]).flatMap(p=>p.actions||[]).find(x=>String(x.id)===String(id))||(data.standaloneActions||[]).find(x=>String(x.id)===String(id));
+  if(a)applyActionLifecycle(a,checked?"Concluída":"Próximas ações");
  }else if(kind==="exercise"){
   const a=(data.exerciseActivities||[]).find(x=>String(x.id)===String(id));if(a){a.completedDates=Array.isArray(a.completedDates)?a.completedDates:[];a.completedDates=a.completedDates.filter(x=>x!==date);if(checked)a.completedDates.push(date)}
  }

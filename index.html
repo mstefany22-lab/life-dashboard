@@ -967,7 +967,7 @@ window.openActivityChecklist=id=>{
  const activityId=String(id),isRecurring=activityId.startsWith("rec-");
  let activity=null,date="";
  if(isRecurring){
-  const match=activityId.match(/^rec-(.+)-(\\d{4}-\\d{2}-\\d{2})$/);
+  const match=activityId.match(/^rec-(.+)-(\d{4}-\d{2}-\d{2})$/);
   if(match){activity=data.recurringTasks.find(x=>String(x.id)===match[1])||null;date=match[2]}
  }else{
   activity=data.activities.find(x=>String(x.id)===activityId)||null;
@@ -976,7 +976,7 @@ window.openActivityChecklist=id=>{
  if(!activity){alert("Não encontrei esta atividade para abrir o checklist.");return}
  const checklist=data.checklists.find(x=>String(x.id)===String(activity.checklist)||String(x.name)===String(activity.checklist));
  if(!checklist){alert("Esta atividade não tem checklist associado. Edite a atividade e selecione um checklist.");return}
- const items=(checklist.items||[]).flatMap(item=>String(item.text??item).split(/\\r?\\n/).filter(text=>text.trim()).map(text=>text.trim()));
+ const items=(checklist.items||[]).flatMap(item=>String(item.text??item).split(/\r?\n/).filter(text=>text.trim()).map(text=>text.trim()));
  if(!items.length){alert("O checklist associado não possui itens.");return}
  activity.checklistRuns=activity.checklistRuns&&typeof activity.checklistRuns==="object"?activity.checklistRuns:{};
  const run=Array.isArray(activity.checklistRuns[date])?activity.checklistRuns[date]:items.map(()=>false);

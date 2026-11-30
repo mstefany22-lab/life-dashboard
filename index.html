@@ -677,13 +677,22 @@ const icons=["⌂","♡","✧","＄","⌘","❀","♡","☼"];
 const types=["Hábitos","Tarefas","Cuidados","Rotinas"];
 const stateKey="lifeDashboardV1";
 let data=load();
-function blank(){return {exerciseActivities:[],activities:[],recurringTasks:[],checklists:[],objectives:[],projects:[],standaloneActions:[],dayBrainDump:{},weeklyActionSelections:{},identity:{},references:[],weeklyScores:{},weeklyReviews:{},monthlyScores:{},notes:{}}}
+function blank(){return {exerciseActivities:[],activities:[],recurringTasks:[],checklists:[],deletedChecklistIds:[],deletedChecklistItems:{},objectives:[],projects:[],standaloneActions:[],dayBrainDump:{},weeklyActionSelections:{},identity:{},references:[],weeklyScores:{},weeklyReviews:{},monthlyScores:{},notes:{}}}
 function load(){try{let d={...blank(),...JSON.parse(localStorage.getItem(stateKey)||"{}")} ; if(!d.projects.length && Array.isArray(d.objectives)){d.projects=d.objectives.flatMap(o=>(o.projects||[]).map(pr=>({...pr,pillar:o.pillar??0,legacyObjective:o.name||""})));} d.standaloneActions=Array.isArray(d.standaloneActions)?d.standaloneActions:[];return d}catch(e){return blank()}}
 function save(){localStorage.setItem(stateKey,JSON.stringify(data));renderStats();scheduleCloudSync()}
 let supabaseClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null,cloudDirty=false,cloudRevision=0,cloudLastUpdatedAt=null,cloudPollTimer=null;
 function cloudMessage(message,connected=false){const status=document.getElementById("cloudStatus"),badge=document.getElementById("cloudBadge"),quick=document.getElementById("cloudQuickStatus"),dot=document.getElementById("cloudQuickDot");if(status)status.textContent=message;if(badge){badge.textContent=connected?"Sincronização ativa":"Somente local";badge.style.background=connected?"#dcebe0":"#f1f3f5";badge.style.color=connected?"#356b49":"#687384"}if(quick)quick.textContent=connected?"Sincronizado":"Sincronização";if(dot){dot.style.background=connected?"#3B8A5A":"#94A3B8";dot.title=connected?"Sincronização ativa":"Somente local"}}
 const cloudToggle=document.getElementById("cloudToggle"),cloudPanel=document.getElementById("cloudPanel");if(cloudToggle&&cloudPanel){cloudToggle.addEventListener("click",()=>{const open=cloudPanel.hidden;cloudPanel.hidden=!open;cloudToggle.setAttribute("aria-expanded",String(open))});document.addEventListener("click",e=>{if(!cloudPanel.hidden&&!cloudPanel.contains(e.target)&&!cloudToggle.contains(e.target)){cloudPanel.hidden=true;cloudToggle.setAttribute("aria-expanded","false")}})}
 function mergeCloudData(local,remote){
+ const normalizeItems=source=>{
+  const copy={...(source||{})};
+  copy.checklists=(Array.isArray(copy.checklists)?copy.checklists:[]).map(c=>({...c,items:(Array.isArray(c.items)?c.items:[]).map((item,index)=>{
+   const value=typeof item==="string"?{text:item}:item;
+   return {...value,id:value.id||("legacy-"+String(c.id)+"-"+index+"-"+String(value.text??"").slice(0,32))};
+  })}));
+  return copy;
+ };
+ local=normalizeItems(local);remote=normalizeItems(remote);
  const merge=(a,b)=>{
   if(Array.isArray(a)&&Array.isArray(b)){
    const out=[...b];
@@ -693,7 +702,15 @@ function mergeCloudData(local,remote){
   if(a&&b&&typeof a==="object"&&typeof b==="object"&&!Array.isArray(a)&&!Array.isArray(b)){const out={...b};for(const k of Object.keys(a))out[k]=k in b?merge(a[k],b[k]):a[k];return out}
   return a===undefined?b:a;
  };
- return merge(local||{},remote||{});
+ const merged=merge(local||{},remote||{});
+ merged.deletedChecklistIds=[...new Set([...(local.deletedChecklistIds||[]),...(remote.deletedChecklistIds||[])].map(String))];
+ merged.deletedChecklistItems={...(remote.deletedChecklistItems||{}),...(local.deletedChecklistItems||{})};
+ const deletedChecklists=new Set(merged.deletedChecklistIds);
+ merged.checklists=(merged.checklists||[]).filter(c=>!deletedChecklists.has(String(c.id))).map(c=>{
+  const removed=new Set((merged.deletedChecklistItems[String(c.id)]||[]).map(String));
+  return {...c,items:(c.items||[]).filter(item=>!removed.has(String(item.id)))};
+ });
+ return merged;
 }
 async function pushCloud(){
  if(!supabaseClient||!cloudUser||!cloudReady||cloudBusy)return;
@@ -1057,17 +1074,19 @@ function renderChecklist(){
 window.deleteChecklist=id=>{
  const c=data.checklists.find(x=>String(x.id)===String(id));if(!c)return false;
  if(!confirm('Excluir o checklist "'+c.name+'"? Atividades associadas deixarão de encontrá-lo.'))return false;
+ data.deletedChecklistIds=Array.isArray(data.deletedChecklistIds)?data.deletedChecklistIds:[];
+ if(!data.deletedChecklistIds.map(String).includes(String(id)))data.deletedChecklistIds.push(String(id));
  data.checklists=data.checklists.filter(x=>String(x.id)!==String(id));save();renderChecklist();return true;
 };
 function checklistForm(existing){
- const initialItems=(existing?.items||[]).map(item=>String(item.text??item));
- const rows=initialItems.length?initialItems:[""];
+ const initialItems=(existing?.items||[]).map((item,index)=>{const value=typeof item==="string"?{text:item}:item;return {id:value.id||("legacy-"+String(existing.id)+"-"+index+"-"+String(value.text??"").slice(0,32)),text:String(value.text??"")};});
+ const rows=initialItems.length?initialItems:[{id:"",text:""}];
  openModal(existing?"Editar checklist":"Novo checklist",`<form id="checklistEditor"><div class="form-grid">${field("Nome","name")}<div class="field full"><label for="checklistTags">Tags</label><input id="checklistTags" name="tags" type="text" placeholder="Ex.: Casa, Rotina, Trabalho"><small class="muted">Separe as tags por vírgula. Você pode usar várias tags no mesmo checklist.</small></div><div class="field full"><label>Itens do checklist</label><div id="checklistEditorItems" style="display:grid;gap:8px"></div><button type="button" class="btn" id="addChecklistItem" style="margin-top:10px">＋ Adicionar item</button><p class="small muted" style="margin:8px 0 0">Cada item terá seu próprio checkbox quando o checklist for aberto em uma atividade.</p></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:15px">${existing?'<button type="button" class="btn danger" id="deleteChecklistFromEditor">Excluir checklist</button>':'<span></span>'}<button class="btn primary">Salvar checklist</button></div></form>`,f=>{
-  const items=[...document.querySelectorAll("#checklistEditorItems [data-checklist-text]")].map(input=>input.value.trim()).filter(Boolean).map(text=>({text,notes:""}));
+  const items=[...document.querySelectorAll("#checklistEditorItems [data-checklist-text]")].map(input=>({id:input.dataset.itemId||crypto.randomUUID(),text:input.value.trim(),notes:""})).filter(item=>item.text);
   if(!items.length){alert("Adicione pelo menos um item ao checklist.");return}
   const tags=[...new Set(String(f.get("tags")||"").split(",").map(t=>t.trim()).filter(Boolean))];
   const saved={id:existing?.id||crypto.randomUUID(),name:f.get("name"),tags,items};
-  if(existing)data.checklists=data.checklists.map(x=>x.id===existing.id?saved:x);else data.checklists.push(saved);
+  if(existing)data.checklists=data.checklists.map(x=>String(x.id)===String(existing.id)?saved:x);else data.checklists.push(saved);
   save();renderChecklist();
  });
  const deleteEditorButton=document.getElementById("deleteChecklistFromEditor");
@@ -1076,14 +1095,23 @@ function checklistForm(existing){
  form.elements.name.value=existing?.name||"";
  form.elements.tags.value=(existing?.tags||(Number.isInteger(Number(existing?.pillar))&&pillars[Number(existing.pillar)]?[pillars[Number(existing.pillar)]]:[])).join(", ");
  const host=document.getElementById("checklistEditorItems");
- function addChecklistEditorRow(value=""){
+ function addChecklistEditorRow(value="",itemId=""){
   const row=document.createElement("div");row.className="checklist-editor-row";
   const box=document.createElement("span");box.className="checklist-editor-check";box.textContent="☐";
-  const input=document.createElement("input");input.type="text";input.value=value;input.placeholder="Descreva o item";input.setAttribute("data-checklist-text","");input.style.cssText="flex:1;min-width:0;border:0;box-shadow:none;padding:5px 2px;background:transparent";
-  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remover item";remove.className="icon-btn";remove.onclick=()=>row.remove();
+  const input=document.createElement("input");input.type="text";input.value=value;input.placeholder="Descreva o item";input.dataset.itemId=itemId;input.setAttribute("data-checklist-text","");input.style.cssText="flex:1;min-width:0;border:0;box-shadow:none;padding:5px 2px;background:transparent";
+  const remove=document.createElement("button");remove.type="button";remove.textContent="×";remove.title="Remover item";remove.className="icon-btn";remove.onclick=()=>{
+   const removedId=input.dataset.itemId;
+   if(existing&&removedId){
+    data.deletedChecklistItems=data.deletedChecklistItems||{};
+    const key=String(existing.id),removed=data.deletedChecklistItems[key]||[];
+    if(!removed.map(String).includes(String(removedId)))data.deletedChecklistItems[key]=[...removed,String(removedId)];
+    save();
+   }
+   row.remove();
+  };
   row.append(box,input,remove);host.append(row);
  }
- rows.forEach(value=>addChecklistEditorRow(value));
+ rows.forEach(item=>addChecklistEditorRow(item.text,item.id));
  document.getElementById("addChecklistItem").onclick=()=>{addChecklistEditorRow();host.lastElementChild.querySelector("input[type=text]").focus()};
 }
 document.getElementById("addChecklist").onclick=()=>checklistForm();window.editChecklist=id=>{let c=data.checklists.find(x=>x.id===id);if(c)checklistForm(c)};

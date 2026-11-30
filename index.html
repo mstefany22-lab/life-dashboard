@@ -14,7 +14,7 @@
  --sand:#f5e8d4;--lilac:#e9dff2;--rose:#f2dfe0;--teal:#d8eaea;--stone:#eae5d8;--gray:#e1e5ea;
  --shadow:0 8px 28px rgba(45,65,90,.07);--radius:18px
 }
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}#cloudPanel[hidden]{display:none!important}#cloudPanel:not([hidden]){display:block!important}.cloud-toggle{touch-action:manipulation;position:relative;z-index:6}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input,select,textarea{font:inherit}button{cursor:pointer}
 .app{display:flex;min-height:100vh}
  .sidebar{width:252px;background:#e6eaf0;border-right:1px solid var(--line);padding:25px 16px;display:flex;flex-direction:column;gap:24px;position:fixed;inset:0 auto 0 0;z-index:5}
@@ -532,7 +532,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 <main class="main">
   <header class="topbar">
     <div><div class="eyebrow">Seu espaço de organização pessoal</div><h1 class="page-title" id="pageTitle">Meu dia</h1></div>
-    <div class="toolbar"><span class="date-pill" id="todayLabel"></span><button class="btn cloud-toggle" id="cloudToggle" type="button" aria-expanded="false" aria-controls="cloudPanel"><span class="cloud-toggle-dot" id="cloudQuickDot"></span><span id="cloudQuickStatus">Sincronização</span></button><button class="btn" id="backupBtn">Backup JSON ↓</button><label class="btn" id="importBtn" for="importFile" style="cursor:pointer">Importar ↑</label><input id="importFile" type="file" accept=".json,application/json" onchange="window.handleBackupImport(this)" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div>
+    <div class="toolbar"><span class="date-pill" id="todayLabel"></span><button class="btn cloud-toggle" id="cloudToggle" type="button" aria-expanded="false" aria-controls="cloudPanel" onclick="window.toggleCloudPanel(event)" ontouchend="window.toggleCloudPanel(event)"><span class="cloud-toggle-dot" id="cloudQuickDot"></span><span id="cloudQuickStatus">Sincronização</span></button><button class="btn" id="backupBtn">Backup JSON ↓</button><label class="btn" id="importBtn" for="importFile" style="cursor:pointer">Importar ↑</label><input id="importFile" type="file" accept=".json,application/json" onchange="window.handleBackupImport(this)" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0"></div>
   </header>
 
   <section class="card cloud-panel" id="cloudPanel" hidden>
@@ -682,7 +682,7 @@ function load(){try{let d={...blank(),...JSON.parse(localStorage.getItem(stateKe
 function save(){localStorage.setItem(stateKey,JSON.stringify(data));renderStats();scheduleCloudSync()}
 let supabaseClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null,cloudDirty=false,cloudRevision=0,cloudLastUpdatedAt=null,cloudPollTimer=null;
 function cloudMessage(message,connected=false){const status=document.getElementById("cloudStatus"),badge=document.getElementById("cloudBadge"),quick=document.getElementById("cloudQuickStatus"),dot=document.getElementById("cloudQuickDot");if(status)status.textContent=message;if(badge){badge.textContent=connected?"Sincronização ativa":"Somente local";badge.style.background=connected?"#dcebe0":"#f1f3f5";badge.style.color=connected?"#356b49":"#687384"}if(quick)quick.textContent=connected?"Sincronizado":"Sincronização";if(dot){dot.style.background=connected?"#3B8A5A":"#94A3B8";dot.title=connected?"Sincronização ativa":"Somente local"}}
-const cloudToggle=document.getElementById("cloudToggle"),cloudPanel=document.getElementById("cloudPanel");if(cloudToggle&&cloudPanel){cloudToggle.addEventListener("click",()=>{const open=cloudPanel.hidden;cloudPanel.hidden=!open;cloudToggle.setAttribute("aria-expanded",String(open))});document.addEventListener("click",e=>{if(!cloudPanel.hidden&&!cloudPanel.contains(e.target)&&!cloudToggle.contains(e.target)){cloudPanel.hidden=true;cloudToggle.setAttribute("aria-expanded","false")}})}
+window.toggleCloudPanel=function(event){if(event){event.preventDefault();event.stopPropagation()}const panel=document.getElementById("cloudPanel"),button=document.getElementById("cloudToggle");if(!panel||!button)return;const opening=panel.hidden;panel.hidden=!opening;button.setAttribute("aria-expanded",String(opening));if(opening){panel.scrollIntoView({behavior:"smooth",block:"nearest"})}};const cloudToggle=document.getElementById("cloudToggle"),cloudPanel=document.getElementById("cloudPanel");if(cloudToggle&&cloudPanel){cloudToggle.addEventListener("click",window.toggleCloudPanel);document.addEventListener("click",e=>{if(!cloudPanel.hidden&&!cloudPanel.contains(e.target)&&!cloudToggle.contains(e.target)){cloudPanel.hidden=true;cloudToggle.setAttribute("aria-expanded","false")}})}
 function mergeCloudData(local,remote){
  const normalizeItems=source=>{
   const copy={...(source||{})};

@@ -1720,55 +1720,97 @@ document.getElementById("exerciseWeekPicker").value=isoWeekValue(new Date());
 document.getElementById("exerciseWeekPicker").addEventListener("change",renderExercises);
 
 
-/* Metas 2027 — dados independentes, persistidos junto ao Life Dashboard */
-let selectedGoal2027=0;
+/* Metas 2027 — mapa Sudoku, hábitos e conversão para projetos/ações */
+let selectedGoal2027=0,goalView2027="map";
 const goalBlockPositions=[[0,0],[0,1],[0,2],[1,0],[1,2],[2,0],[2,1],[2,2]];
-function ensureGoals2027(){data.goalMaps2027=Array.isArray(data.goalMaps2027)?data.goalMaps2027:[];}
+const goalWeekDays=[{label:"Seg",day:1},{label:"Ter",day:2},{label:"Qua",day:3},{label:"Qui",day:4},{label:"Sex",day:5},{label:"Sáb",day:6},{label:"Dom",day:0}];
+function ensureGoals2027(){data.goalMaps2027=Array.isArray(data.goalMaps2027)?data.goalMaps2027:[];data.goalHabits2027=Array.isArray(data.goalHabits2027)?data.goalHabits2027:[]}
+function normalizeGoalMap(g){g.pillars=Array.isArray(g.pillars)?g.pillars:[];while(g.pillars.length<8)g.pillars.push({name:"Novo pilar",actions:Array.from({length:8},()=>({text:"",done:false}))});g.pillars=g.pillars.slice(0,8);g.pillars.forEach(p=>{p.actions=Array.isArray(p.actions)?p.actions:[];while(p.actions.length<8)p.actions.push({text:"",done:false});p.actions=p.actions.slice(0,8)})}
 function renderGoalMaps(){
  const tabs=document.getElementById("goalTabs");if(!tabs)return;ensureGoals2027();
  tabs.innerHTML=data.goalMaps2027.map((g,i)=>'<button type="button" class="goal-tab '+(i===selectedGoal2027?'active':'')+'" onclick="window.selectGoal2027('+i+')">'+esc(g.title||('Meta '+(i+1)))+'</button>').join("");
  if(!data.goalMaps2027.length){document.getElementById("goalMapTitle").textContent="Nenhuma meta cadastrada";document.getElementById("goalMapCount").textContent="";document.getElementById("goalSudokuBoard").innerHTML='<div class="board-note" style="grid-column:1/-1">Clique em “Nova meta” para criar seu primeiro mapa.</div>';document.getElementById("goalMapProgress").style.width="0%";return}
  selectedGoal2027=Math.min(selectedGoal2027,data.goalMaps2027.length-1);
- const g=data.goalMaps2027[selectedGoal2027];g.pillars=Array.isArray(g.pillars)?g.pillars:[];
- while(g.pillars.length<8)g.pillars.push({name:"Novo pilar",actions:Array.from({length:8},()=>({text:"",done:false}))});
- g.pillars=g.pillars.slice(0,8);
- g.pillars.forEach(p=>{p.actions=Array.isArray(p.actions)?p.actions:[];while(p.actions.length<8)p.actions.push({text:"",done:false});p.actions=p.actions.slice(0,8)});
+ const g=data.goalMaps2027[selectedGoal2027];normalizeGoalMap(g);
+ const done=g.pillars.reduce((n,p)=>n+p.actions.filter(a=>a&&a.done).length,0),filled=g.pillars.reduce((n,p)=>n+p.actions.filter(a=>a&&a.text&&String(a.text).trim()).length,0);
  document.getElementById("goalMapTitle").textContent=g.title||"Meta sem título";
- const total=64,done=g.pillars.reduce((n,p)=>n+p.actions.filter(a=>a.done).length,0),filled=g.pillars.reduce((n,p)=>n+p.actions.filter(a=>a.text&&a.text.trim()).length,0);
- document.getElementById("goalMapCount").textContent=done+" concluídas · "+filled+"/64 ações cadastradas";
+ document.getElementById("goalMapCount").textContent=done+" concluídas · "+filled+"/64 itens definidos";
  document.getElementById("goalMapProgress").style.width=(filled?done/filled*100:0)+"%";
  const board=document.getElementById("goalSudokuBoard");board.innerHTML="";
- const positions=goalBlockPositions;
  for(let block=0;block<9;block++){
   const el=document.createElement("div");el.className="goal-block";
   if(block===4){const c=document.createElement("button");c.type="button";c.className="goal-cell goal-center";c.innerHTML='<span class="cell-index">META CENTRAL</span><span class="cell-text">'+esc(g.title||"Clique para editar")+'</span>';c.onclick=()=>window.editGoalTitle2027();el.appendChild(c)}
   else{
-   const pIndex=positions.findIndex(x=>x[0]===Math.floor(block/3)&&x[1]===block%3),p=g.pillars[pIndex];
+   const pIndex=goalBlockPositions.findIndex(x=>x[0]===Math.floor(block/3)&&x[1]===block%3),p=g.pillars[pIndex];
    for(let cell=0;cell<9;cell++){
     const c=document.createElement("button");c.type="button";c.className="goal-cell";
-    if(cell===0){c.classList.add("pillar-head");c.innerHTML='<span class="cell-index">PILAR '+(pIndex+1)+'</span><span class="cell-text">'+esc(p.name||"Definir pilar")+'</span>';c.onclick=()=>window.editGoalPillar2027(pIndex)}
-    else{const a=p.actions[cell-1];c.classList.add(a.text?"":"empty");c.innerHTML='<span class="cell-index">'+(cell)+'</span><span class="cell-text">'+(a.done?"✓ ":"")+esc(a.text||"＋ Adicionar ação")+'</span>';c.style.background=a.done?"#e1eee5":"";c.onclick=()=>window.editGoalAction2027(pIndex,cell-1)}
+    if(cell===4){c.classList.add("pillar-head");c.innerHTML='<span class="cell-index">PILAR '+(pIndex+1)+'</span><span class="cell-text">'+esc(p.name||"Definir pilar")+'</span>';c.onclick=()=>window.editGoalPillar2027(pIndex)}
+    else{
+     const ai=cell<4?cell:cell-1,a=p.actions[ai]||{},kind=a.kind||"action";
+     c.classList.add("goal-action");if(a.convertedId)c.classList.add("converted");if(!a.text)c.classList.add("empty");
+     const kindLabel=kind==="habit"?"Hábito":kind==="project"?"Projeto":a.convertedId?"Ação criada":"Ação";
+     c.innerHTML='<span class="cell-index">'+(ai+1)+'</span><span class="cell-kind">'+kindLabel+'</span><span class="cell-text">'+(a.done?"✓ ":"")+esc(a.text||"＋ Adicionar")+'</span>';
+     c.style.background=a.done?"#e1eee5":"";
+     c.onclick=()=>window.editGoalAction2027(pIndex,ai);
+    }
     el.appendChild(c);
    }
   }
   board.appendChild(el);
  }
 }
-window.selectGoal2027=i=>{selectedGoal2027=i;renderGoalMaps()};
+window.switchGoalView2027=view=>{goalView2027=view;document.getElementById("goalMapView").style.display=view==="map"?"block":"none";document.getElementById("goalHabitView").style.display=view==="habits"?"block":"none";document.getElementById("goalMapTab").classList.toggle("active",view==="map");document.getElementById("goalHabitTab").classList.toggle("active",view==="habits");if(view==="habits")renderGoalHabitTracker2027()};
+window.selectGoal2027=i=>{selectedGoal2027=i;renderGoalMaps();if(goalView2027==="habits")renderGoalHabitTracker2027()};
 window.addGoal2027=()=>{
  if(data.goalMaps2027.length>=5){alert("Você já cadastrou as cinco metas planejadas para 2027.");return}
- openModal("Nova meta de 2027",'<form><div class="field"><label>Qual é a meta?</label><input name="title" required maxlength="80" placeholder="Ex.: 58 kg, reserva de R$ 20 mil..."></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Criar mapa</button></div></form>',fd=>{
-  const title=String(fd.get("title")||"").trim();if(!title)return;
-  data.goalMaps2027.push({id:crypto.randomUUID(),title,pillars:Array.from({length:8},()=>({name:"Novo pilar",actions:Array.from({length:8},()=>({text:"",done:false}))}))});
-  selectedGoal2027=data.goalMaps2027.length-1;save();renderGoalMaps();
- });
+ openModal("Nova meta de 2027",'<form><div class="field"><label>Qual é a meta?</label><input name="title" required maxlength="80" placeholder="Ex.: reserva de R$ 20 mil..."></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Criar mapa</button></div></form>',fd=>{const title=String(fd.get("title")||"").trim();if(!title)return;data.goalMaps2027.push({id:crypto.randomUUID(),title,pillars:Array.from({length:8},()=>({name:"Novo pilar",actions:Array.from({length:8},()=>({text:"",kind:"action",done:false}))}))});selectedGoal2027=data.goalMaps2027.length-1;save();renderGoalMaps()});
 };
 window.editGoalTitle2027=()=>{const g=data.goalMaps2027[selectedGoal2027];if(!g)return;openModal("Editar meta",'<form><div class="field"><label>Meta central</label><input name="title" required maxlength="80" value="'+esc(g.title||"")+'"></div><div class="toolbar" style="justify-content:space-between;margin-top:16px"><button type="button" class="btn" onclick="window.deleteGoal2027()">Excluir meta</button><button class="btn primary">Salvar</button></div></form>',fd=>{g.title=String(fd.get("title")||"").trim();save();renderGoalMaps()})};
-window.deleteGoal2027=()=>{if(!confirm("Excluir esta meta e todos os seus pilares e ações?"))return;data.goalMaps2027.splice(selectedGoal2027,1);selectedGoal2027=Math.max(0,selectedGoal2027-1);document.getElementById("modal").classList.remove("open");save();renderGoalMaps()};
+window.deleteGoal2027=()=>{if(!confirm("Excluir esta meta e todos os seus pilares e ações?"))return;const g=data.goalMaps2027[selectedGoal2027];const linked=new Set((g.pillars||[]).flatMap(p=>(p.actions||[]).map(a=>a&&a.convertedId).filter(Boolean)));data.goalHabits2027=data.goalHabits2027.filter(h=>!linked.has(h.id));data.goalMaps2027.splice(selectedGoal2027,1);selectedGoal2027=Math.max(0,selectedGoal2027-1);document.getElementById("modal").classList.remove("open");save();renderGoalMaps()};
 window.editGoalPillar2027=i=>{const p=data.goalMaps2027[selectedGoal2027].pillars[i];openModal("Nome do pilar",'<form><div class="field"><label>Pilar</label><input name="name" required maxlength="50" value="'+esc(p.name||"")+'"></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Salvar pilar</button></div></form>',fd=>{p.name=String(fd.get("name")||"").trim();save();renderGoalMaps()})};
-window.editGoalAction2027=(pi,ai)=>{const a=data.goalMaps2027[selectedGoal2027].pillars[pi].actions[ai];openModal("Hábito ou ação",'<form><div class="field"><label>Descrição da ação</label><input name="text" maxlength="100" value="'+esc(a.text||"")+'" placeholder="Ex.: caminhar 30 minutos"></div><label class="checkline"><input type="checkbox" name="done" '+(a.done?"checked":"")+'> <span>Marcar como concluída</span></label><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Salvar</button></div></form>',fd=>{a.text=String(fd.get("text")||"").trim();a.done=fd.get("done")==="on";save();renderGoalMaps()})};
+window.editGoalAction2027=(pi,ai)=>{
+ const g=data.goalMaps2027[selectedGoal2027],p=g.pillars[pi],a=p.actions[ai]||{},kind=a.kind||"action",linked=!!a.convertedId;
+ const dayOptions=goalWeekDays.map(d=>'<label class="weekday-option"><input type="checkbox" name="days" value="'+d.day+'" '+((a.days||[1,2,3,4,5]).includes(d.day)?"checked":"")+'>'+d.label+'</label>').join("");
+ const linkedText=linked?'<p class="small muted">Este item já foi enviado para '+(kind==="habit"?"Habit tracker":kind==="project"?"Meus Projetos":"Ações")+'. Os detalhes podem ser editados na aba correspondente.</p>':'';
+ const form='<form><div class="form-grid"><div class="field full"><label>Nome do item</label><input name="text" required maxlength="100" value="'+esc(a.text||"")+'" placeholder="Descreva o hábito, ação ou projeto"></div><div class="field full"><label>O que este item será?</label><select name="kind"><option value="habit" '+(kind==="habit"?"selected":"")+' '+(linked&&kind!=="habit"?"disabled":"")+'>Hábito (Habit tracker)</option><option value="action" '+(kind==="action"?"selected":"")+' '+(linked&&kind!=="action"?"disabled":"")+'>Ação (Ações)</option><option value="project" '+(kind==="project"?"selected":"")+' '+(linked&&kind!=="project"?"disabled":"")+'>Projeto (Meus Projetos)</option></select></div><div class="field full" id="goalHabitDaysField" style="display:'+(kind==="habit"?"block":"none")+'"><label>Repetir em</label><div class="weekday-options">'+dayOptions+'</div></div></div>'+linkedText+'<div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary" '+(linked?'disabled':'')+'>Salvar e adicionar</button></div></form>';
+ openModal("Item do pilar",form,fd=>{
+  const name=String(fd.get("text")||"").trim(),selectedKind=fd.get("kind");if(!name)return;
+  a.text=name;a.kind=selectedKind;a.done=false;
+  if(selectedKind==="habit"){
+   const days=fd.getAll("days").map(Number);if(!days.length){alert("Selecione pelo menos um dia para o hábito.");return}
+   a.days=days;a.convertedId=a.convertedId||crypto.randomUUID();
+   if(!data.goalHabits2027.some(h=>h.id===a.convertedId))data.goalHabits2027.push({id:a.convertedId,name,goalId:g.id,goalTitle:g.title,pillarIndex:pi,pillarName:p.name,days,completions:{}});
+  }else if(selectedKind==="action"){
+   a.convertedId=a.convertedId||crypto.randomUUID();
+   if(!data.standaloneActions.some(x=>x.id===a.convertedId))data.standaloneActions.push({id:a.convertedId,name,priority:"Média",description:"Criada a partir da meta: "+g.title,plannedDate:"",startTime:"",endTime:"",plannedHours:0,estimate:0,actual:0,pillar:pi,status:"Próximas ações",notes:"Pilar: "+p.name,goalId:g.id});
+  }else{
+   a.convertedId=a.convertedId||crypto.randomUUID();
+   if(!data.projects.some(x=>x.id===a.convertedId))data.projects.push({id:a.convertedId,name,pillar:pi,description:"Projeto originado da meta: "+g.title,priority:"Média",status:"Não iniciado",notes:"Pilar: "+p.name,goalId:g.id,actions:[]});
+  }
+  p.actions[ai]=a;save();renderGoalMaps();renderPlan();
+ });
+ const kindSelect=document.querySelector('#modalBody [name="kind"]');if(kindSelect)kindSelect.addEventListener("change",()=>{const field=document.getElementById("goalHabitDaysField");if(field)field.style.display=kindSelect.value==="habit"?"block":"none"});
+};
+function goalWeekDates2027(value){const parts=value.split("-W"),year=Number(parts[0]),week=Number(parts[1]),jan4=new Date(year,0,4),monday=new Date(jan4);monday.setDate(jan4.getDate()-((jan4.getDay()+6)%7)+(week-1)*7);return Array.from({length:7},(_,i)=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return dateISO(d)})}
+function renderGoalHabitTracker2027(){
+ ensureGoals2027();const host=document.getElementById("goalHabitList");if(!host)return;
+ const picker=document.getElementById("goalHabitWeek"),value=picker.value||isoWeekValue(new Date());if(!picker.value)picker.value=value;
+ const dates=goalWeekDates2027(value),habits=data.goalHabits2027.filter(h=>!h.archived);
+ const planned=habits.reduce((n,h)=>n+dates.filter(d=>h.days.includes(new Date(d+"T12:00:00").getDay())).length,0);
+ const done=habits.reduce((n,h)=>n+dates.filter(d=>h.days.includes(new Date(d+"T12:00:00").getDay())&&h.completions&&h.completions[d]).length,0);
+ document.getElementById("goalHabitSummary").textContent=done+" de "+planned+" execuções concluídas nesta semana · "+habits.length+" hábitos ativos";
+ if(!habits.length){host.innerHTML='<div class="goal-habit-empty">Nenhum hábito cadastrado ainda. No mapa de metas, clique em um quadradinho e escolha “Hábito”.</div>';return}
+ host.innerHTML=habits.map(h=>{
+  const dayHtml=dates.map((date,i)=>{const weekday=new Date(date+"T12:00:00").getDay(),active=(h.days||[]).includes(weekday),checked=!!(h.completions&&h.completions[date]);return '<label class="goal-habit-day '+(checked?"done":"")+'"><span>'+goalWeekDays[i].label+'</span><input type="checkbox" '+(active?"":"disabled")+' '+(checked?"checked":"")+' onchange="window.toggleGoalHabit2027(\''+h.id+'\',\''+date+'\',this.checked)"></label>'}).join("");
+  return '<article class="goal-habit-card"><div class="goal-habit-head"><div><strong>'+esc(h.name)+'</strong><div class="small muted">'+esc(h.goalTitle||"Meta")+' · '+esc(h.pillarName||"Pilar")+'</div></div><button type="button" class="icon-btn" title="Arquivar hábito" onclick="window.archiveGoalHabit2027(\''+h.id+'\')">×</button></div><div class="goal-habit-days">'+dayHtml+'</div></article>';
+ }).join("");
+}
+window.toggleGoalHabit2027=(id,date,checked)=>{const h=data.goalHabits2027.find(x=>x.id===id);if(!h)return;h.completions=h.completions||{};if(checked)h.completions[date]=true;else delete h.completions[date];save();renderGoalHabitTracker2027()};
+window.archiveGoalHabit2027=id=>{const h=data.goalHabits2027.find(x=>x.id===id);if(!h||!confirm('Arquivar o hábito "'+h.name+'"? O histórico será preservado.'))return;h.archived=true;save();renderGoalHabitTracker2027()};
+document.getElementById("goalHabitWeek").value=isoWeekValue(new Date());
+document.getElementById("goalHabitWeek").addEventListener("change",renderGoalHabitTracker2027);
 
-function renderAll(){renderGoalMaps();renderDay();renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
+function renderAll(){renderGoalMaps();if(goalView2027==='habits')renderGoalHabitTracker2027();renderDay();renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
 setupDayTabs();
 renderAll();
 initCloud();

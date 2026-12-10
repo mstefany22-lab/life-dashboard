@@ -1539,7 +1539,7 @@ window.handleBackupImport=function(input){
   try{
    const imported=JSON.parse(String(reader.result||""));
    if(!imported||typeof imported!=="object"||Array.isArray(imported))throw new Error("Formato inválido");
-   const knownKeys=["activities","recurringTasks","checklists","projects","objectives","exerciseActivities","standaloneActions","dayBrainDump","weeklyReviews"];
+   const knownKeys=["activities","recurringTasks","checklists","projects","objectives","exerciseActivities","standaloneActions","dayBrainDump","weeklyReviews","goalMaps2027"];
    if(!knownKeys.some(key=>Object.prototype.hasOwnProperty.call(imported,key)))throw new Error("Este arquivo não parece ser um backup do Life Dashboard");
    if(!confirm("Importar backup? Os dados atuais deste navegador serão substituídos."))return;
    const restored={...blank(),...imported};

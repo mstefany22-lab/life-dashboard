@@ -645,6 +645,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
       <button type="button" class="day-tab" data-day-tab="history" role="tab" aria-selected="false">✓ Histórico <span id="dayHistoryCount" class="day-tab-count">0</span></button>
     </div>
     <div id="dayAgendaPanel">
+    <section class="card day-habits-card" id="dayHabitsCard"><div class="section-head" style="margin:0 0 12px"><div><h2>Hábitos de hoje</h2><span class="small muted">Lembretes das metas que você definiu no Habit Tracker</span></div><span class="small muted" id="dayHabitsCount"></span></div><div id="dayHabitsList" class="day-habits-list"></div></section>
     <section class="card" id="dayBrainDumpCard" style="padding:16px;margin:18px 0">
       <div class="section-head" style="margin:0 0 10px"><div><h2>Brain Dump</h2><span class="small muted">Capture ideias, lembretes e tarefas ao longo do dia</span></div><span class="small muted" id="dayBrainDumpCount">0 itens</span></div>
       <div style="display:flex;gap:8px;align-items:flex-start;margin:10px 0">
@@ -661,7 +662,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
     </div>
     <div class="section-head"><div><h2>Compromissos do dia</h2><span class="small muted">Rotina, compromissos e atividades com data definida</span></div><div class="toolbar"><input id="dayDate" type="date" style="width:auto"><button class="btn primary" id="addActivity">＋ Compromisso</button></div></div>
     <div id="dayFixedActivities" class="day-fixed-list"></div>
-    <section class="card day-habits-card" id="dayHabitsCard"><div class="section-head" style="margin:0 0 12px"><div><h2>Hábitos de hoje</h2><span class="small muted">Lembretes das metas que você definiu no Habit Tracker</span></div><span class="small muted" id="dayHabitsCount"></span></div><div id="dayHabitsList" class="day-habits-list"></div></section>
+    
     <div class="section-head"><div><h2>Controle de atividades</h2><span class="small muted">Gerencie o fluxo das atividades dos seus projetos</span></div></div>
     <div id="dayActionKanban" class="project-kanban"></div>
 
@@ -1895,7 +1896,7 @@ document.getElementById("goalHabitMonth").addEventListener("change",renderGoalHa
 document.getElementById("goalHabitViewMode").addEventListener("change",renderGoalHabitTracker2027);
 document.getElementById("goalHabitWeekSelect").addEventListener("change",renderGoalHabitTracker2027);
 
-function renderAll(){renderGoalMaps();if(goalView2027==='habits')renderGoalHabitTracker2027();renderDay();renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
+function renderAll(){renderGoalMaps();if(goalView2027==='habits')renderGoalHabitTracker2027();renderDay();renderDayGoalHabits(document.getElementById("dayDate").value||today);renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
 setupDayTabs();
 renderAll();
 initCloud();

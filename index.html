@@ -569,6 +569,19 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .goal-habit-week-progress span{display:block;height:100%;background:#7194b5}
 @media(max-width:650px){.goal-habit-kpis{gap:6px}.goal-habit-kpi{padding:8px}.goal-habit-kpi strong{font-size:17px}.goal-month-day{min-height:34px;font-size:10px}}
 
+
+/* Hábitos do dia — lembretes rápidos */
+.day-habits-card{margin:16px 0;padding:16px}
+.day-habits-list{display:grid;gap:9px}
+.day-habit-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.day-habit-item.done{background:#edf5ef;border-color:#c7dfce}
+.day-habit-main{min-width:0;display:grid;gap:3px}
+.day-habit-name{font-weight:650}
+.day-habit-meta{font-size:11px;color:var(--muted)}
+.day-habit-action{flex-shrink:0}
+.day-habit-action:disabled{opacity:.55;cursor:default}
+.day-habits-empty{padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px}
+
 </style>
 </head>
 <body>
@@ -648,6 +661,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
     </div>
     <div class="section-head"><div><h2>Compromissos do dia</h2><span class="small muted">Rotina, compromissos e atividades com data definida</span></div><div class="toolbar"><input id="dayDate" type="date" style="width:auto"><button class="btn primary" id="addActivity">＋ Compromisso</button></div></div>
     <div id="dayFixedActivities" class="day-fixed-list"></div>
+    <section class="card day-habits-card" id="dayHabitsCard"><div class="section-head" style="margin:0 0 12px"><div><h2>Hábitos de hoje</h2><span class="small muted">Lembretes das metas que você definiu no Habit Tracker</span></div><span class="small muted" id="dayHabitsCount"></span></div><div id="dayHabitsList" class="day-habits-list"></div></section>
     <div class="section-head"><div><h2>Controle de atividades</h2><span class="small muted">Gerencie o fluxo das atividades dos seus projetos</span></div></div>
     <div id="dayActionKanban" class="project-kanban"></div>
 
@@ -958,8 +972,45 @@ function renderDayHistory(){
  const count=document.getElementById("dayHistoryCount"),label=document.getElementById("historyCountLabel");if(count)count.textContent=done.length;if(label)label.textContent=done.length+" concluída(s)";
  host.innerHTML=done.length?done.map(a=>{const pid=a.projectId||"independent",date=a.completedAt?new Date(a.completedAt).toLocaleString("pt-BR"):"Conclusão anterior ao histórico";return '<article class="day-history-card"><div><strong>'+esc(a.name)+'</strong><div class="meta">'+esc(a.projectName||"Sem projeto")+' · '+esc(pillars[Number(a.pillar)||0]||"Sem pilar")+' · '+esc(date)+'</div></div><div class="toolbar"><button class="btn" type="button" onclick="editAction(\''+pid+'\',\''+a.id+'\')">Detalhes</button><button class="btn" type="button" onclick="setProjectActionStatus(\''+pid+'\',\''+a.id+'\',\'Pendente\')">Reabrir</button></div></article>'}).join(""):'<div class="board-note">Ainda não há atividades concluídas no histórico.</div>'
 }
+
+function renderDayGoalHabits(day){
+ ensureGoals2027();
+ const host=document.getElementById("dayHabitsList"),count=document.getElementById("dayHabitsCount");
+ if(!host)return;
+ const d=new Date(day+"T12:00:00"),weekday=d.getDay(),month=day.slice(0,7);
+ const monday=new Date(d);monday.setDate(d.getDate()-((d.getDay()+6)%7));
+ const weekStart=dateISO(monday),weekEndDate=new Date(monday);weekEndDate.setDate(monday.getDate()+6);const weekEnd=dateISO(weekEndDate);
+ const habits=data.goalHabits2027.filter(h=>!h.archived);
+ const due=habits.map(h=>{
+  const freq=h.frequency||"specific",target=Math.max(1,Number(h.targetCount)||1),completions=h.completions||{};
+  let periodDates=[],periodTarget=target,label="";
+  if(freq==="daily"){periodDates=[day];periodTarget=1;label="Diário"}
+  else if(freq==="weekly"){periodDates=Object.keys(completions).filter(x=>x>=weekStart&&x<=weekEnd);periodTarget=target;label=target+"x nesta semana"}
+  else if(freq==="monthly"){periodDates=Object.keys(completions).filter(x=>x.startsWith(month));periodTarget=target;label=target+"x neste mês"}
+  else{const scheduled=(h.days||[]).includes(weekday);if(!scheduled)return null;periodDates=Object.keys(completions).filter(x=>x===day);periodTarget=1;label="Hoje"}
+  const doneCount=periodDates.filter(x=>completions[x]).length;
+  const completed=freq==="daily"?!!completions[day]:doneCount>=periodTarget;
+  const show=freq==="daily"?!completed:!completed;
+  return {h,freq,target,doneCount,periodTarget,label,completed,show};
+ }).filter(Boolean);
+ const visible=due.filter(x=>x.show),completed=due.filter(x=>x.completed);
+ count.textContent=completed.length+" concluídos · "+visible.length+" pendentes";
+ const item=x=>{
+  const meta=(x.h.goalTitle||"Meta")+" · "+(x.h.pillarName||"Pilar")+" · "+x.label+(x.freq==="daily"?"": " · "+x.doneCount+"/"+x.periodTarget+" realizados");
+  return '<article class="day-habit-item '+(x.completed?"done":"")+'"><div class="day-habit-main"><span class="day-habit-name">'+esc(x.h.name)+'</span><span class="day-habit-meta">'+esc(meta)+'</span></div><button type="button" class="btn '+(x.completed?"":"primary")+' day-habit-action" '+(x.completed?"disabled":"")+' onclick="window.completeGoalHabitFromDay2027(\''+x.h.id+'\',\''+day+'\')">'+(x.completed?"✓ Feito":"Marcar feito")+'</button></article>';
+ };
+ host.innerHTML=visible.length?visible.map(item).join("")+(completed.length?'<details style="margin-top:8px"><summary class="small muted">Ver hábitos já concluídos ('+completed.length+')</summary><div class="day-habits-list" style="margin-top:8px">'+completed.map(item).join("")+'</div></details>':''):'<div class="day-habits-empty">Nenhum hábito pendente para hoje. Confira o Habit Tracker para ver suas metas semanais e mensais.</div>';
+}
+window.completeGoalHabitFromDay2027=(id,day)=>{
+ const h=data.goalHabits2027.find(x=>x.id===id);if(!h)return;
+ h.completions=h.completions||{};
+ if(h.completions[day])return;
+ h.completions[day]=true;save();
+ renderDayGoalHabits(document.getElementById("dayDate").value||today);
+ if(typeof renderGoalHabitTracker2027==="function")renderGoalHabitTracker2027();
+};
 function renderDay(){
- const d=document.getElementById("dayDate").value||today,dateObj=new Date(d+"T12:00:00");renderDayBrainDump(d);
+ const d=document.getElementById("dayDate").value||today,dateObj=new Date(d+"T12:00:00");renderDayBrainDump(d);renderDayGoalHabits(d);
  const recurring=data.recurringTasks.filter(t=>{if(d<t.startDate||(t.until&&d>t.until)||(t.excludedDates||[]).includes(d))return false;const st=new Date(t.startDate+"T12:00:00");return t.frequency==="daily"||(t.frequency==="weekly"&&(t.days?.length?t.days.includes(dateObj.getDay()):dateObj.getDay()===st.getDay()))||(t.frequency==="monthly"&&dateObj.getDate()===st.getDate())}).map(t=>({...t,...((t.occurrenceOverrides||{})[d]||{}),id:"rec-"+t.id+"-"+d,date:d,recurringId:t.id,status:(t.completedDates||[]).includes(d)?"Concluída":(((t.occurrenceOverrides||{})[d]||{}).status||"Pendente"),kind:"recurring"}));
  const personal=data.activities.filter(a=>a.date===d).map(a=>({...a,kind:"personal"}));
  const projectFixed=allProjectActions().filter(a=>(a.plannedDate||a.start)===d&&a.status!=="Cancelada").map(a=>({...a,kind:"project",actionId:a.id,projectId:a.projectId||"independent",pillar:Number(a.pillar)||0}));

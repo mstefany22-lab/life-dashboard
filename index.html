@@ -646,6 +646,26 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-grid-cell:focus-visible{outline:2px solid #1d5c91;outline-offset:2px}
 @media(max-width:760px){#goalHabitView>.card{padding:12px!important}.habit-tracker-row{grid-template-columns:145px minmax(0,1fr)}.habit-grid{grid-template-columns:repeat(var(--habit-days),34px)}.habit-grid-cell{width:29px;height:29px}.habit-tracker-label{padding-right:7px}.habit-tracker-kpis>div{padding:9px}.habit-tracker-kpis strong{font-size:18px}.habit-tracker-inline-hint{display:none}}
 @media(max-width:480px){.habit-tracker-row{grid-template-columns:125px minmax(0,1fr)}.habit-grid{grid-template-columns:repeat(var(--habit-days),32px)}}
+
+/* Compact table layout: one shared date header per frequency group */
+.habit-table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e3eaf2;border-radius:10px;background:#fff}
+.habit-table{width:max-content;min-width:100%;--habit-name-width:230px}
+.habit-table-head,.habit-table-row{display:grid;grid-template-columns:var(--habit-name-width) repeat(var(--habit-days),34px);align-items:center;min-width:max-content}
+.habit-table-head{position:sticky;top:0;z-index:3;background:#f4f7fb;border-bottom:1px solid #dfe7f0}
+.habit-table-corner,.habit-table-name{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #e5ebf2}
+.habit-table-corner{z-index:4;background:#f4f7fb;padding:7px 10px;font-size:9px;font-weight:700;letter-spacing:.05em;color:#718198}
+.habit-table-date{height:34px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;color:#8190a2;font-size:9px}
+.habit-table-date strong{font-size:10px;color:#52667e;font-weight:650}.habit-table-date.today{background:#e4eef8;color:#1d5688}.habit-table-date.today strong{color:#174d7d}
+.habit-table-row{min-height:43px;border-bottom:1px solid #edf1f5}.habit-table-row:last-child{border-bottom:0}
+.habit-table-name{height:43px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px}
+.habit-table-name strong{font-size:11px;line-height:1.15;color:#2b4058;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.habit-table-name small{font-size:9px;color:#7b8a9b}
+.habit-row-progress{height:3px;background:#edf1f5;border-radius:8px;overflow:hidden;width:72px;margin-top:1px}.habit-row-progress span{height:100%;display:block;background:#6c91b8;border-radius:8px}
+.habit-table-cell{width:23px;height:23px;justify-self:center;border:1px solid #d5dee8;border-radius:6px;background:#fff;color:#fff;cursor:pointer;padding:0;font-size:12px;line-height:1}
+.habit-table-cell:hover:not(:disabled){border-color:#6f96bd;background:#edf4fb}.habit-table-cell.done{background:#285f91;border-color:#285f91;color:#fff;font-weight:800}
+.habit-table-cell.not-applicable{background:#f1f4f7;border-style:dashed;border-color:#e1e6ec;cursor:not-allowed}
+.habit-table-cell.today:not(.done){outline:1px solid #a9c5df;outline-offset:1px}
+@media(max-width:760px){.habit-table{--habit-name-width:170px}.habit-table-head,.habit-table-row{grid-template-columns:var(--habit-name-width) repeat(var(--habit-days),32px)}.habit-table-name strong{max-width:150px}.habit-table-cell{width:22px;height:22px}}
 </style>
 </head>
 <body>
@@ -1957,37 +1977,29 @@ function renderGoalHabitTracker2027(){
  pillarSelect.value=pillars.includes(oldPillar)?oldPillar:"";
  const habits=allHabits.filter(h=>!pillarSelect.value||h.pillarName===pillarSelect.value);
  let totalTarget=0,totalDone=0;
- const weekday=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
- const today=goalDateISO2027(new Date());
+ const weekday=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],today=goalDateISO2027(new Date());
  const groups=[
   {key:"daily",title:"Hábitos diários",filter:h=>(h.frequency||"specific")==="daily"},
   {key:"weekly",title:"Hábitos semanais",filter:h=>(h.frequency||"specific")==="weekly"},
   {key:"monthly",title:"Hábitos mensais",filter:h=>(h.frequency||"specific")==="monthly"},
   {key:"specific",title:"Hábitos em dias definidos",filter:h=>(h.frequency||"specific")==="specific"}
  ];
- const gridFor=(h)=>{
-  const freq=h.frequency||"specific";
-  const header=dates.map(d=>{const dt=new Date(d+"T12:00:00"),wd=weekday[(dt.getDay()+6)%7];return '<div class="habit-grid-date '+(d===today?"today":"")+'"><span>'+wd+'</span><strong>'+dt.getDate()+'</strong></div>'}).join("");
-  const cells=dates.map(d=>{
-   const dt=new Date(d+"T12:00:00"),applicable=freq!=="specific"||(h.days||[]).includes(dt.getDay()),checked=!!(h.completions&&h.completions[d]);
-   const disabled=!applicable;
-   return '<button type="button" class="habit-grid-cell '+(checked?"done ":"")+(disabled?"not-applicable ":"")+(d===today?"today":"")+'" '+(disabled?'disabled ':'')+'title="'+(disabled?"Não previsto":(checked?"Concluído":"Marcar como concluído"))+' · '+d+'" aria-label="'+esc(h.name)+' · '+d+' · '+(checked?"concluído":disabled?"não previsto":"pendente")+'" '+(!disabled?'onclick="window.toggleGoalHabit2027(\''+h.id+'\',\''+d+'\','+(!checked)+')"':'')+'>'+(checked?'<span>✓</span>':'')+'</button>';
-  }).join("");
-  return '<div class="habit-grid-scroll"><div class="habit-grid" style="--habit-days:'+dates.length+'"><div class="habit-grid-corner">HÁBITO</div>'+header+'<div class="habit-grid-name"><strong>'+esc(h.name)+'</strong><small>'+esc(h.pillarName||h.goalTitle||"")+'</small></div>'+cells+'</div></div>';
- };
+ const dateHeader=dates.map(d=>{const dt=new Date(d+"T12:00:00"),wd=weekday[(dt.getDay()+6)%7];return '<div class="habit-table-date '+(d===today?"today":"")+'"><span>'+wd+'</span><strong>'+dt.getDate()+'</strong></div>'}).join("");
  const sections=groups.map(g=>{
   const list=habits.filter(g.filter);if(!list.length)return "";
   const rows=list.map(h=>{
-   const freq=h.frequency||"specific";
-   const measureDates=(weekly&&freq==="monthly")?monthDates:dates;
-   const target=goalHabitTarget2027(h,measureDates,month);
-   const done=measureDates.filter(d=>h.completions&&h.completions[d]).length;
+   const freq=h.frequency||"specific",measureDates=(weekly&&freq==="monthly")?monthDates:dates;
+   const target=goalHabitTarget2027(h,measureDates,month),done=measureDates.filter(d=>h.completions&&h.completions[d]).length;
    totalTarget+=target;totalDone+=done;
-   const label=freq==="daily"?"Diário":freq==="weekly"?(Number(h.targetCount)||1)+"x por semana":freq==="monthly"?(Number(h.targetCount)||1)+"x no mês":(h.days||[]).length+" dias/semana";
+   const label=freq==="daily"?"Diário":freq==="weekly"?(Number(h.targetCount)||1)+"x/sem":freq==="monthly"?(Number(h.targetCount)||1)+"x/mês":(h.days||[]).length+" dias/sem";
    const pct=target?Math.min(100,Math.round(done/target*100)):0;
-   return '<div class="habit-tracker-row"><div class="habit-tracker-label"><div><strong>'+esc(h.name)+'</strong><small>'+esc(label)+' · '+done+'/'+target+'</small></div><div class="habit-row-progress"><span style="width:'+pct+'%"></span></div></div>'+gridFor(h)+'</div>';
+   const cells=dates.map(d=>{
+    const dt=new Date(d+"T12:00:00"),applicable=freq!=="specific"||(h.days||[]).includes(dt.getDay()),checked=!!(h.completions&&h.completions[d]),disabled=!applicable;
+    return '<button type="button" class="habit-table-cell '+(checked?"done ":"")+(disabled?"not-applicable ":"")+(d===today?"today":"")+'" '+(disabled?'disabled ':'')+'title="'+(disabled?"Não previsto":(checked?"Concluído":"Marcar como concluído"))+' · '+d+'" aria-label="'+esc(h.name)+' · '+d+' · '+(checked?"concluído":disabled?"não previsto":"pendente")+'" '+(!disabled?'onclick="window.toggleGoalHabit2027(\''+h.id+'\',\''+d+'\','+(!checked)+')"':'')+'>'+(checked?"✓":"")+'</button>';
+   }).join("");
+   return '<div class="habit-table-row"><div class="habit-table-name"><strong>'+esc(h.name)+'</strong><small>'+esc(label)+' · '+done+'/'+target+'</small><div class="habit-row-progress"><span style="width:'+pct+'%"></span></div></div>'+cells+'</div>';
   }).join("");
-  return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+g.title+'</h3><span>'+list.length+' hábitos</span></div>'+rows+'</section>';
+  return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+g.title+'</h3><span>'+list.length+' hábitos</span></div><div class="habit-table-scroll"><div class="habit-table" style="--habit-days:'+dates.length+'"><div class="habit-table-head"><div class="habit-table-corner">HÁBITO</div>'+dateHeader+'</div>'+rows+'</div></div></section>';
  }).join("");
  const pct=totalTarget?Math.round(totalDone/totalTarget*100):0;
  document.getElementById("goalHabitSummary").innerHTML='<div class="habit-tracker-kpis"><div><span>Hábitos ativos</span><strong>'+habits.length+'</strong></div><div><span>Realizado</span><strong>'+totalDone+' <small>/ '+totalTarget+'</small></strong></div><div><span>Atingimento</span><strong>'+pct+'%</strong></div></div><div class="habit-tracker-legend"><span><i class="done"></i> Concluído</span><span><i></i> Pendente</span><span><i class="na"></i> Não previsto</span></div>';

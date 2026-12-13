@@ -1910,7 +1910,7 @@ function renderGoalHabitTracker2027(){
  const month=monthPicker.value||new Date().toISOString().slice(0,7);if(!monthPicker.value)monthPicker.value=month;
  const weeks=goalWeeksInMonth2027(month),oldWeek=weekSelect.value;
  weekSelect.innerHTML=weeks.map((w,i)=>'<option value="'+w.key+'">Semana '+(i+1)+' · '+w.label+'</option>').join("");
- const todayKey=new Date().toISOString().slice(0,10),todayWeek=weeks.find(w=>w.dates&&w.dates.includes(todayKey));
+ const nowForWeek=new Date(),mondayForWeek=new Date(nowForWeek);mondayForWeek.setDate(nowForWeek.getDate()-((nowForWeek.getDay()+6)%7));const todayWeekKey=goalDateISO2027(mondayForWeek),todayWeek=weeks.find(w=>w.key===todayWeekKey);
  if(weeks.some(w=>w.key===oldWeek))weekSelect.value=oldWeek;else if(todayWeek)weekSelect.value=todayWeek.key;else weekSelect.value=weeks[0]?.key||"";
  const weekly=mode.value==="week";weekWrap.style.display=weekly?"block":"none";
  const dates=goalPeriodDates2027(month,weekly?weekSelect.value:null),monthDates=goalPeriodDates2027(month,null),habits=data.goalHabits2027.filter(h=>!h.archived);

@@ -590,6 +590,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
   <div class="brand"><h1>LIFE DASHBOARD</h1><small>PERSONAL MANAGEMENT SYSTEM</small></div>
   <nav class="nav" id="nav">
  <button class="active" data-page="day"><span class="ico">◷</span><span>Meu dia</span></button>
+ <button data-page="habits"><span class="ico">✓</span><span>Meus Hábitos</span></button>
   <button data-page="myWeek"><span class="ico">▦</span><span>Minha semana</span></button>
  <button data-page="meusProjetos"><span class="ico">◎</span><span>Meus Projetos</span></button>
  <button data-page="actions"><span class="ico">☷</span><span>Ações</span></button>
@@ -624,7 +625,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
  <div class="goal-page-wrap">
   <div class="goal-toolbar"><div><div class="eyebrow">Planejamento anual</div><h2 style="margin:4px 0 0;font-weight:500">Minhas 5 metas de 2027</h2></div><button class="btn primary" type="button" onclick="window.addGoal2027()">＋ Nova meta</button></div>
   <div id="goalTabs" class="goal-switcher"></div>
-  <div class="goal-subtabs"><button type="button" class="goal-subtab active" id="goalMapTab" onclick="window.switchGoalView2027('map')">Mapa de metas</button><button type="button" class="goal-subtab" id="goalHabitTab" onclick="window.switchGoalView2027('habits')">Habit tracker</button></div>
+
   <div id="goalMapView">
   <div class="card" style="padding:16px">
    <div class="goal-meta"><span id="goalMapTitle">Selecione uma meta</span><span id="goalMapCount">0/64 ações</span></div>
@@ -634,7 +635,12 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
   </div>
  </div>
 </div>
-  <div id="goalHabitView" style="display:none"><div class="card" style="padding:16px"><div class="goal-toolbar"><div><h2 style="margin:0;font-weight:500">Habit tracker</h2><p class="small muted" style="margin:4px 0 0">Compare a frequência planejada com a realizada.</p></div></div><div class="goal-habit-controls"><label class="small">Visualização <select id="goalHabitViewMode"><option value="month">Mês</option><option value="week">Semana</option></select></label><label class="small">Mês <input id="goalHabitMonth" type="month"></label><label class="small" id="goalHabitWeekWrap" style="display:none">Semana <select id="goalHabitWeekSelect"></select></label></div><div id="goalHabitSummary"></div><div id="goalHabitList" class="goal-habit-list"></div></div></div>
+
+</section>
+
+<section class="page" id="habits">
+ <div class="section-head"><div><h2>Meus Hábitos</h2><p class="sub">Acompanhe suas metas de frequência, registre suas conquistas e visualize sua constância no mês ou na semana.</p></div></div>
+   <div id="goalHabitView" style="display:block"><div class="card" style="padding:16px"><div class="goal-toolbar"><div><h2 style="margin:0;font-weight:500">Habit tracker</h2><p class="small muted" style="margin:4px 0 0">Compare a frequência planejada com a realizada.</p></div></div><div class="goal-habit-controls"><label class="small">Visualização <select id="goalHabitViewMode"><option value="month">Mês</option><option value="week">Semana</option></select></label><label class="small">Mês <input id="goalHabitMonth" type="month"></label><label class="small" id="goalHabitWeekWrap" style="display:none">Semana <select id="goalHabitWeekSelect"></select></label></div><div id="goalHabitSummary"></div><div id="goalHabitList" class="goal-habit-list"></div></div></div>
 </section>
 
 <section class="page active" id="day">
@@ -645,7 +651,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
       <button type="button" class="day-tab" data-day-tab="history" role="tab" aria-selected="false">✓ Histórico <span id="dayHistoryCount" class="day-tab-count">0</span></button>
     </div>
     <div id="dayAgendaPanel">
-    <section class="card day-habits-card" id="dayHabitsCard"><div class="section-head" style="margin:0 0 12px"><div><h2>Hábitos de hoje</h2><span class="small muted">Lembretes das metas que você definiu no Habit Tracker</span></div><span class="small muted" id="dayHabitsCount"></span></div><div id="dayHabitsList" class="day-habits-list"></div></section>
+
     <section class="card" id="dayBrainDumpCard" style="padding:16px;margin:18px 0">
       <div class="section-head" style="margin:0 0 10px"><div><h2>Brain Dump</h2><span class="small muted">Capture ideias, lembretes e tarefas ao longo do dia</span></div><span class="small muted" id="dayBrainDumpCount">0 itens</span></div>
       <div style="display:flex;gap:8px;align-items:flex-start;margin:10px 0">
@@ -850,7 +856,7 @@ function dateISO(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1)
 const today=dateISO();
 document.getElementById("todayLabel").textContent=new Intl.DateTimeFormat("pt-BR",{dateStyle:"full"}).format(new Date());
 document.getElementById("dayDate").value=today;
-document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===b.dataset.page));document.getElementById("pageTitle").textContent=b.innerText.trim();renderAll()});
+document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===b.dataset.page));document.getElementById("pageTitle").textContent=b.innerText.trim();if(b.dataset.page==="habits")renderGoalHabitTracker2027();renderAll()});
 function openModal(title,html,after){document.getElementById("modalTitle").textContent=title;document.getElementById("modalBody").innerHTML=html;document.getElementById("modal").classList.add("open");document.getElementById("modalClose").onclick=()=>document.getElementById("modal").classList.remove("open");document.getElementById("modalBody").querySelector("form")?.addEventListener("submit",e=>{e.preventDefault();after(new FormData(e.target));document.getElementById("modal").classList.remove("open")})}
 function field(label,name,type="text",extra=""){return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" ${extra}></div>`}
 function pillarSelect(){return `<div class="field"><label>Pilar da vida</label><select name="pillar">${pillars.map((p,i)=>`<option value="${i}">${p}</option>`).join("")}</select></div>`}
@@ -1829,7 +1835,7 @@ function renderGoalMaps(){
   board.appendChild(el);
  }
 }
-window.switchGoalView2027=view=>{goalView2027=view;document.getElementById("goalMapView").style.display=view==="map"?"block":"none";document.getElementById("goalHabitView").style.display=view==="habits"?"block":"none";document.getElementById("goalMapTab").classList.toggle("active",view==="map");document.getElementById("goalHabitTab").classList.toggle("active",view==="habits");if(view==="habits")renderGoalHabitTracker2027()};
+window.switchGoalView2027=view=>{goalView2027="map";document.getElementById("goalMapView").style.display="block"};
 window.selectGoal2027=i=>{selectedGoal2027=i;renderGoalMaps();if(goalView2027==="habits")renderGoalHabitTracker2027()};
 window.addGoal2027=()=>{
  if(data.goalMaps2027.length>=5){alert("Você já cadastrou as cinco metas planejadas para 2027.");return}

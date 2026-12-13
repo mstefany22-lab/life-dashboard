@@ -1993,7 +1993,9 @@ window.editGoalAction2027=(pi,ai)=>{
    if(!data.standaloneActions.some(x=>x.id===a.convertedId))data.standaloneActions.push({id:a.convertedId,name,priority:"Média",description:"Criada a partir da meta: "+g.title,plannedDate:"",startTime:"",endTime:"",plannedHours:0,estimate:0,actual:0,pillar:pi,status:"Próximas ações",notes:"Pilar: "+p.name,goalId:g.id});
   }else{
    a.convertedId=a.convertedId||crypto.randomUUID();
-   if(!data.projects.some(x=>x.id===a.convertedId))data.projects.push({id:a.convertedId,name,pillar:pi,description:"Projeto originado da meta: "+g.title,priority:"Média",status:"Não iniciado",notes:"Pilar: "+p.name,goalId:g.id,actions:[]});
+   const linkedProject=data.projects.find(x=>String(x.id)===String(a.convertedId));
+   if(!linkedProject)data.projects.push({id:a.convertedId,name,pillar:pi,description:"Projeto originado da meta: "+g.title,priority:"Média",status:"Não iniciado",notes:"Pilar: "+p.name,goalId:g.id,actions:[]});
+   else{linkedProject.name=name;linkedProject.pillar=pi;linkedProject.goalId=g.id;linkedProject.notes=linkedProject.notes||"Pilar: "+p.name}
   }
   p.actions[ai]=a;save();renderGoalMaps();renderPlan();
  });

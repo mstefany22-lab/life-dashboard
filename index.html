@@ -1930,7 +1930,25 @@ document.getElementById("exerciseWeekPicker").addEventListener("change",renderEx
 let selectedGoal2027=0,goalView2027="map";
 const goalBlockPositions=[[0,0],[0,1],[0,2],[1,0],[1,2],[2,0],[2,1],[2,2]];
 const goalWeekDays=[{label:"Seg",day:1},{label:"Ter",day:2},{label:"Qua",day:3},{label:"Qui",day:4},{label:"Sex",day:5},{label:"Sáb",day:6},{label:"Dom",day:0}];
-function ensureGoals2027(){data.goalMaps2027=Array.isArray(data.goalMaps2027)?data.goalMaps2027:[];data.goalHabits2027=Array.isArray(data.goalHabits2027)?data.goalHabits2027:[]}
+function ensureGoals2027(){
+  data.goalMaps2027=Array.isArray(data.goalMaps2027)?data.goalMaps2027:[];
+  data.goalHabits2027=Array.isArray(data.goalHabits2027)?data.goalHabits2027:[];
+  if(!data.removedStudyPlanningProject2027){
+   const linkedIds=[];
+   data.goalMaps2027.forEach(g=>(g.pillars||[]).forEach(p=>{
+    if(String(p.name||"").trim().toLocaleLowerCase("pt-BR")==="repertório intelectual"){
+     p.actions=(p.actions||[]).filter(a=>{
+      const match=a&&String(a.text||"").trim().toLocaleLowerCase("pt-BR")==="estruturar plano de estudos (geral)"&&String(a.kind||"")==="project";
+      if(match&&a.convertedId)linkedIds.push(String(a.convertedId));
+      return !match;
+     });
+    }
+   }));
+   if(linkedIds.length)data.projects=(data.projects||[]).filter(p=>!linkedIds.includes(String(p.id)));
+   data.removedStudyPlanningProject2027=true;
+   save();
+  }
+}
 function normalizeGoalMap(g){g.pillars=Array.isArray(g.pillars)?g.pillars:[];while(g.pillars.length<8)g.pillars.push({name:"Novo pilar",actions:Array.from({length:8},()=>({text:"",done:false}))});g.pillars=g.pillars.slice(0,8);g.pillars.forEach(p=>{p.actions=Array.isArray(p.actions)?p.actions:[];while(p.actions.length<8)p.actions.push({text:"",done:false});p.actions=p.actions.slice(0,8)})}
 function renderGoalMaps(){
  const tabs=document.getElementById("goalTabs");if(!tabs)return;ensureGoals2027();

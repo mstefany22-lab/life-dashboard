@@ -666,6 +666,30 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-table-cell.not-applicable{background:#f1f4f7;border-style:dashed;border-color:#e1e6ec;cursor:not-allowed}
 .habit-table-cell.today:not(.done){outline:1px solid #a9c5df;outline-offset:1px}
 @media(max-width:760px){.habit-table{--habit-name-width:170px}.habit-table-head,.habit-table-row{grid-template-columns:var(--habit-name-width) repeat(var(--habit-days),32px)}.habit-table-name strong{max-width:150px}.habit-table-cell{width:22px;height:22px}}
+
+/* Estudos — roleta semanal e lista de temas */
+.study-layout{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(300px,.95fr);gap:16px;align-items:start}
+.study-wheel-card,.study-topics-card,.study-history-card{padding:20px!important}
+.study-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.study-card-head h2{margin:0;font-size:17px;color:#243b55}.study-card-head p{margin:5px 0 0}
+.study-week-pill,.study-topic-count{white-space:nowrap;border-radius:20px;padding:6px 10px;background:#edf3fa;color:#365e86;font-size:11px;font-weight:650}
+.study-wheel-area{width:min(100%,360px);aspect-ratio:1;margin:12px auto 4px;position:relative;display:grid;place-items:center}
+#studyWheel{width:100%;height:100%;max-width:360px;max-height:360px;filter:drop-shadow(0 5px 10px rgba(25,49,76,.12));transition:transform 4.2s cubic-bezier(.12,.75,.12,1);border-radius:50%}
+.study-wheel-pointer{position:absolute;z-index:2;top:-3px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid #183d63;filter:drop-shadow(0 2px 2px #9aa9b8)}
+.study-current{display:grid;gap:4px;text-align:center;padding:12px;background:#f2f6fb;border:1px solid #dce6f1;border-radius:12px;margin:8px 0}
+.study-current strong{font-size:20px;color:#1c4168}.study-current small{color:#718198}
+.study-wheel-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.study-wheel-note{text-align:center;margin:10px 0 0}
+.study-topic-form{display:flex;gap:8px;margin:18px 0 14px}.study-topic-form input{flex:1;min-width:0;border:1px solid #d5dfeb;border-radius:9px;padding:10px 12px}
+.study-topic-list{display:grid;gap:7px;max-height:390px;overflow:auto}
+.study-topic-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 11px;border:1px solid #e3eaf2;border-radius:10px;background:#fff}
+.study-topic-item span{font-size:13px;color:#30465f;overflow-wrap:anywhere}.study-topic-item button{border:0;background:transparent;color:#8392a3;cursor:pointer;font-size:18px;padding:2px 6px}
+.study-empty-tip{margin-top:14px;padding:11px;border-radius:9px;background:#f6f8fb;color:#718198;font-size:11px;line-height:1.5}
+.study-history-card{margin-top:16px}.study-history-list{display:grid;gap:0}
+.study-history-item{display:grid;grid-template-columns:130px 1fr;gap:12px;padding:11px 2px;border-bottom:1px solid #edf1f5;align-items:center}
+.study-history-item:last-child{border-bottom:0}.study-history-item small{color:#7b8a9b;font-size:11px}.study-history-item strong{color:#304b68;font-size:13px}
+.study-empty{padding:16px;border:1px dashed #d8e1eb;border-radius:10px;text-align:center;color:#8290a0;font-size:12px}
+@media(max-width:850px){.study-layout{grid-template-columns:1fr}.study-wheel-area{width:min(100%,300px)}}
+@media(max-width:520px){.study-wheel-card,.study-topics-card,.study-history-card{padding:14px!important}.study-history-item{grid-template-columns:95px 1fr}.study-topic-form{flex-wrap:wrap}.study-topic-form button{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -675,6 +699,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
   <nav class="nav" id="nav">
  <button class="active" data-page="day"><span class="ico">◷</span><span>Meu dia</span></button>
  <button data-page="habits"><span class="ico">✓</span><span>Meus Hábitos</span></button>
+ <button data-page="studies"><span class="ico">✎</span><span>Estudos</span></button>
   <button data-page="myWeek"><span class="ico">▦</span><span>Minha semana</span></button>
  <button data-page="meusProjetos"><span class="ico">◎</span><span>Meus Projetos</span></button>
  <button data-page="actions"><span class="ico">☷</span><span>Ações</span></button>
@@ -725,6 +750,26 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 <section class="page" id="habits">
  <div class="section-head"><div><h2>Meus Hábitos</h2><p class="sub">Acompanhe suas metas de frequência, registre suas conquistas e visualize sua constância no mês ou na semana.</p></div></div>
    <div id="goalHabitView" style="display:block"><div class="card" style="padding:16px"><div class="goal-toolbar"><div><h2 style="margin:0;font-weight:500">Habit tracker</h2><p class="small muted" style="margin:4px 0 0">Compare a frequência planejada com a realizada.</p></div></div><div class="goal-habit-controls"><label class="small">Visualização <select id="goalHabitViewMode"><option value="month">Mês</option><option value="week">Semana</option></select></label><label class="small">Mês <input id="goalHabitMonth" type="month"></label><label class="small" id="goalHabitWeekWrap" style="display:none">Semana <select id="goalHabitWeekSelect"></select></label><label class="small">Pilar <select id="goalHabitPillarFilter"><option value="">Todos os pilares</option></select></label><span class="habit-tracker-inline-hint">Clique nas células para marcar.</span></div><div id="goalHabitSummary"></div><div id="goalHabitList" class="goal-habit-list"></div></div></div>
+</section>
+
+<section class="page" id="studies">
+ <div class="section-head"><div><h2>Estudos</h2><p class="sub">Organize seus temas e sorteie um assunto para aprofundar a cada semana.</p></div></div>
+ <div class="study-layout">
+  <section class="card study-wheel-card">
+   <div class="study-card-head"><div><h2>Roleta de estudos</h2><p class="small muted">Um tema para guiar seus estudos desta semana.</p></div><span class="study-week-pill" id="studyWeekLabel"></span></div>
+   <div class="study-wheel-area"><div class="study-wheel-pointer" aria-hidden="true"></div><canvas id="studyWheel" width="420" height="420" aria-label="Roleta com os temas cadastrados"></canvas></div>
+   <div class="study-current"><span class="small muted">Tema da semana</span><strong id="studyCurrentTopic">Nenhum tema sorteado</strong><small id="studyCurrentDates">Clique em sortear para escolher seu tema.</small></div>
+   <div class="study-wheel-actions"><button class="btn primary" id="studySpinBtn" type="button">✦ Sortear tema da semana</button><button class="btn" id="studyRerollBtn" type="button" hidden>Sortear novamente</button></div>
+   <p class="small muted study-wheel-note">O tema sorteado fica salvo para esta semana. Você pode sortear novamente se quiser mudar sua escolha.</p>
+  </section>
+  <section class="card study-topics-card">
+   <div class="study-card-head"><div><h2>Minha lista de temas</h2><p class="small muted">Cadastre os assuntos que deseja estudar. A roleta utiliza esta lista.</p></div><span class="study-topic-count" id="studyTopicCount">0 temas</span></div>
+   <form id="studyTopicForm" class="study-topic-form"><input id="studyTopicInput" type="text" maxlength="90" placeholder="Ex.: Retórica e argumentação" aria-label="Nome do tema de estudo" required><button class="btn primary" type="submit">＋ Adicionar</button></form>
+   <div id="studyTopicList" class="study-topic-list"></div>
+   <div class="study-empty-tip">Sugestões de temas: filosofia, história, literatura, retórica, comunicação, idiomas e atualidades.</div>
+  </section>
+ </div>
+ <section class="card study-history-card"><div class="study-card-head"><div><h2>Histórico de temas semanais</h2><p class="small muted">Consulte os temas que já foram sorteados.</p></div></div><div id="studyHistoryList"></div></section>
 </section>
 
 <section class="page active" id="day">
@@ -859,7 +904,7 @@ const icons=["⌂","♡","✧","＄","⌘","❀","♡","☼"];
 const types=["Hábitos","Tarefas","Cuidados","Rotinas"];
 const stateKey="lifeDashboardV1";
 let data=load();
-function blank(){return {exerciseActivities:[],activities:[],recurringTasks:[],checklists:[],deletedChecklistIds:[],deletedChecklistItems:{},objectives:[],projects:[],standaloneActions:[],dayBrainDump:{},weeklyActionSelections:{},identity:{},references:[],weeklyScores:{},weeklyReviews:{},monthlyScores:{},notes:{}}}
+function blank(){return {exerciseActivities:[],activities:[],recurringTasks:[],checklists:[],deletedChecklistIds:[],deletedChecklistItems:{},objectives:[],projects:[],standaloneActions:[],dayBrainDump:{},weeklyActionSelections:{},identity:{},references:[],weeklyScores:{},weeklyReviews:{},monthlyScores:{},notes:{},studyTopics:[],studyWeeklyDraws:{}}}
 function load(){try{let d={...blank(),...JSON.parse(localStorage.getItem(stateKey)||"{}")} ; if(!d.projects.length && Array.isArray(d.objectives)){d.projects=d.objectives.flatMap(o=>(o.projects||[]).map(pr=>({...pr,pillar:o.pillar??0,legacyObjective:o.name||""})));} d.standaloneActions=Array.isArray(d.standaloneActions)?d.standaloneActions:[];return d}catch(e){return blank()}}
 function save(){localStorage.setItem(stateKey,JSON.stringify(data));renderStats();scheduleCloudSync()}
 let supabaseClient=null,cloudUser=null,cloudReady=false,cloudBusy=false,cloudTimer=null,cloudDirty=false,cloudRevision=0,cloudLastUpdatedAt=null,cloudPollTimer=null;
@@ -940,7 +985,7 @@ function dateISO(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1)
 const today=dateISO();
 document.getElementById("todayLabel").textContent=new Intl.DateTimeFormat("pt-BR",{dateStyle:"full"}).format(new Date());
 document.getElementById("dayDate").value=today;
-document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===b.dataset.page));document.getElementById("pageTitle").textContent=b.innerText.trim();if(b.dataset.page==="habits")renderGoalHabitTracker2027();renderAll()});
+document.getElementById("nav").addEventListener("click",e=>{const b=e.target.closest("button[data-page]");if(!b)return;document.querySelectorAll(".nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===b.dataset.page));document.getElementById("pageTitle").textContent=b.innerText.trim();if(b.dataset.page==="habits")renderGoalHabitTracker2027();if(b.dataset.page==="studies")renderStudy();renderAll()});
 function openModal(title,html,after){document.getElementById("modalTitle").textContent=title;document.getElementById("modalBody").innerHTML=html;document.getElementById("modal").classList.add("open");document.getElementById("modalClose").onclick=()=>document.getElementById("modal").classList.remove("open");document.getElementById("modalBody").querySelector("form")?.addEventListener("submit",e=>{e.preventDefault();after(new FormData(e.target));document.getElementById("modal").classList.remove("open")})}
 function field(label,name,type="text",extra=""){return `<div class="field"><label>${label}</label><input name="${name}" type="${type}" ${extra}></div>`}
 function pillarSelect(){return `<div class="field"><label>Pilar da vida</label><select name="pillar">${pillars.map((p,i)=>`<option value="${i}">${p}</option>`).join("")}</select></div>`}
@@ -2013,7 +2058,17 @@ document.getElementById("goalHabitViewMode").addEventListener("change",renderGoa
 document.getElementById("goalHabitWeekSelect").addEventListener("change",renderGoalHabitTracker2027);
 document.getElementById("goalHabitPillarFilter").addEventListener("change",renderGoalHabitTracker2027);
 
-function renderAll(){renderGoalMaps();if(goalView2027==='habits')renderGoalHabitTracker2027();renderDay();renderDayGoalHabits(document.getElementById("dayDate").value||today);renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
+
+function studyWeekInfo(date=new Date()){const d=new Date(date.getFullYear(),date.getMonth(),date.getDate());d.setDate(d.getDate()-((d.getDay()+6)%7));const start=dateISO(d),endDate=new Date(d);endDate.setDate(d.getDate()+6);return {key:start,start,end:dateISO(endDate),label:d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})+" – "+endDate.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}}
+function drawStudyWheel(){const canvas=document.getElementById("studyWheel");if(!canvas)return;const ctx=canvas.getContext("2d"),topics=data.studyTopics||[],n=Math.max(1,topics.length),cx=210,cy=210,r=198;ctx.clearRect(0,0,420,420);if(!topics.length){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle="#e9eff6";ctx.fill();ctx.strokeStyle="#cbd8e6";ctx.lineWidth=5;ctx.stroke();ctx.fillStyle="#6d8096";ctx.font="600 17px Arial";ctx.textAlign="center";ctx.fillText("Adicione seus temas",cx,cy-4);ctx.font="13px Arial";ctx.fillText("para montar a roleta",cx,cy+20);return}const palette=["#dce9f5","#b9d0e6","#e8eef5","#9fbad5","#d1deeb","#a9c4dd","#e4edf6","#c2d5e8","#8eaccb","#d8e3ee"],step=Math.PI*2/topics.length;topics.forEach((t,i)=>{const a=-Math.PI/2+i*step;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a,a+step);ctx.closePath();ctx.fillStyle=palette[i%palette.length];ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=3;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(a+step/2);ctx.textAlign="right";ctx.fillStyle="#28445f";let label=t.name||"",maxChars=topics.length>12?15:22;if(label.length>maxChars)label=label.slice(0,maxChars-1)+"…";ctx.font="600 "+(topics.length>12?10:12)+"px Arial";ctx.fillText(label,r-18,4);ctx.restore()});ctx.beginPath();ctx.arc(cx,cy,27,0,Math.PI*2);ctx.fillStyle="#173e66";ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=4;ctx.stroke();ctx.fillStyle="#fff";ctx.font="bold 16px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText("✦",cx,cy)}
+function renderStudy(){data.studyTopics=Array.isArray(data.studyTopics)?data.studyTopics:[];data.studyWeeklyDraws=data.studyWeeklyDraws||{};const week=studyWeekInfo(),draw=data.studyWeeklyDraws[week.key];document.getElementById("studyWeekLabel").textContent="Semana "+week.label;document.getElementById("studyTopicCount").textContent=data.studyTopics.length+" temas";document.getElementById("studyTopicList").innerHTML=data.studyTopics.length?data.studyTopics.map(t=>'<div class="study-topic-item"><span>'+esc(t.name)+'</span><button type="button" title="Remover tema" aria-label="Remover '+esc(t.name)+'" onclick="window.removeStudyTopic(\''+t.id+'\')">×</button></div>').join(""):'<div class="study-empty">Sua lista está vazia. Adicione os assuntos que deseja estudar.</div>';document.getElementById("studyCurrentTopic").textContent=draw?draw.topicName:"Nenhum tema sorteado";document.getElementById("studyCurrentDates").textContent=draw?"Escolhido para a semana de "+week.label:"Período: "+week.label+". Clique em sortear para escolher.";document.getElementById("studySpinBtn").textContent=draw?"Sortear tema da semana":"✦ Sortear tema da semana";document.getElementById("studyRerollBtn").hidden=!draw;const history=Object.entries(data.studyWeeklyDraws).sort((a,b)=>b[0].localeCompare(a[0]));document.getElementById("studyHistoryList").innerHTML=history.length?'<div class="study-history-list">'+history.map(([k,v])=>'<div class="study-history-item"><small>Semana de '+new Date(k+"T12:00:00").toLocaleDateString("pt-BR")+'</small><strong>'+esc(v.topicName)+'</strong></div>').join("")+'</div>':'<div class="study-empty">Seus temas sorteados aparecerão aqui.</div>';drawStudyWheel()}
+window.addStudyTopic=name=>{const clean=String(name||"").trim();if(!clean)return;if(data.studyTopics.some(t=>t.name.toLocaleLowerCase("pt-BR")===clean.toLocaleLowerCase("pt-BR"))){alert("Esse tema já está na sua lista.");return}data.studyTopics.push({id:"st_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:clean});save();renderStudy()};
+window.removeStudyTopic=id=>{const t=data.studyTopics.find(x=>x.id===id);if(!t||!confirm('Remover o tema "'+t.name+'" da lista? O histórico de sorteios será mantido.'))return;data.studyTopics=data.studyTopics.filter(x=>x.id!==id);save();renderStudy()};
+window.spinStudyWheel=()=>{const topics=data.studyTopics||[];if(!topics.length){alert("Adicione pelo menos um tema antes de sortear.");return}const week=studyWeekInfo(),current=data.studyWeeklyDraws?.[week.key],pool=topics.filter(t=>t.id!==current?.topicId),options=pool.length?pool:topics,chosen=options[Math.floor(Math.random()*options.length)];data.studyWeeklyDraws=data.studyWeeklyDraws||{};data.studyWeeklyDraws[week.key]={topicId:chosen.id,topicName:chosen.name,drawnAt:new Date().toISOString()};save();const canvas=document.getElementById("studyWheel"),spinBtn=document.getElementById("studySpinBtn"),reroll=document.getElementById("studyRerollBtn");if(canvas){canvas.style.transition="none";canvas.style.transform="rotate(0deg)";void canvas.offsetWidth;canvas.style.transition="transform 4.2s cubic-bezier(.12,.75,.12,1)";canvas.style.transform="rotate("+(1800+Math.floor(Math.random()*360))+"deg)"}spinBtn.disabled=true;reroll.disabled=true;setTimeout(()=>{renderStudy();spinBtn.disabled=false;reroll.disabled=false},4300)};
+document.getElementById("studyTopicForm").addEventListener("submit",e=>{e.preventDefault();const input=document.getElementById("studyTopicInput");window.addStudyTopic(input.value);input.value="";input.focus()});
+document.getElementById("studySpinBtn").addEventListener("click",window.spinStudyWheel);document.getElementById("studyRerollBtn").addEventListener("click",window.spinStudyWheel);
+
+function renderAll(){renderGoalMaps();if(goalView2027==='habits')renderGoalHabitTracker2027();if(document.getElementById("studies").classList.contains("active"))renderStudy();renderDay();renderDayGoalHabits(document.getElementById("dayDate").value||today);renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
 setupDayTabs();
 renderAll();
 initCloud();

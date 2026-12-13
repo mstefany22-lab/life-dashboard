@@ -1999,6 +1999,7 @@ const goalMonthInput=document.getElementById("goalHabitMonth");goalMonthInput.va
 document.getElementById("goalHabitMonth").addEventListener("change",renderGoalHabitTracker2027);
 document.getElementById("goalHabitViewMode").addEventListener("change",renderGoalHabitTracker2027);
 document.getElementById("goalHabitWeekSelect").addEventListener("change",renderGoalHabitTracker2027);
+document.getElementById("goalHabitPillarFilter").addEventListener("change",renderGoalHabitTracker2027);
 
 function renderAll(){renderGoalMaps();if(goalView2027==='habits')renderGoalHabitTracker2027();renderDay();renderDayGoalHabits(document.getElementById("dayDate").value||today);renderExercises();renderMyWeek();renderChecklist();renderPlan();renderVision();renderWeekly();renderStats();renderRecurringPanel()}
 setupDayTabs();

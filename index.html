@@ -671,6 +671,29 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-table-cell.today:not(.done){outline:1px solid #a9c5df;outline-offset:1px}
 @media(max-width:760px){.habit-table-head,.habit-table-row{grid-template-columns:230px 115px repeat(var(--habit-days),32px)}.habit-table-name strong{max-width:215px}.habit-table-cell{width:22px;height:22px}}
 
+
+/* Hábitos diários em blocos rápidos: sem grade extensa de 31 dias */
+.daily-habit-section{margin:18px 0 24px;padding:16px;background:#f7f9fc;border:1px solid #dfe8f2;border-radius:14px}
+.daily-habit-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.daily-habit-section-head h3{margin:0;color:#243d5a;font-size:16px}
+.daily-habit-section-head p{margin:3px 0 0;color:#718096;font-size:11px}
+.daily-habit-section-head label{display:flex;align-items:center;gap:8px;color:#52657b;font-size:11px;font-weight:600}
+.daily-habit-section-head input{width:auto;min-width:145px;padding:7px 9px}
+.daily-habit-period{margin-top:12px}
+.daily-habit-period-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;color:#52667e;font-size:11px;font-weight:700}
+.daily-habit-period-head span{color:#8492a3;font-weight:500}
+.daily-habit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:8px}
+.daily-habit-card{display:flex;align-items:center;gap:9px;min-width:0;padding:10px 11px;background:#fff;border:1px solid #e1e8f0;border-radius:11px}
+.daily-habit-check{width:25px;height:25px;flex:0 0 25px;border:1.5px solid #bdcbd9;border-radius:7px;background:#fff;color:#fff;font-weight:800}
+.daily-habit-card.is-done .daily-habit-check{background:#285f91;border-color:#285f91}
+.daily-habit-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.daily-habit-info strong{font-size:11px;color:#2b4058;line-height:1.25}
+.daily-habit-info small{font-size:9px;color:#8290a1}
+.daily-habit-status{font-size:9px;color:#7d8b9b;white-space:nowrap}
+.daily-habit-card.is-done .daily-habit-info strong{text-decoration:line-through;color:#8290a1}
+.daily-habit-card .btn{padding:5px 8px;font-size:10px}
+@media(max-width:600px){.daily-habit-section{padding:11px}.daily-habit-section-head{align-items:flex-start;flex-direction:column}.daily-habit-grid{grid-template-columns:1fr}.daily-habit-status{display:none}}
+
 /* Estudos — roleta semanal e lista de temas */
 .study-layout{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(300px,.95fr);gap:16px;align-items:start}
 .study-wheel-card,.study-topics-card,.study-history-card{padding:20px!important}
@@ -753,7 +776,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 
 <section class="page" id="habits">
  <div class="section-head"><div><h2>Meus Hábitos</h2><p class="sub">Acompanhe suas metas de frequência, registre suas conquistas e visualize sua constância no mês ou na semana.</p></div></div>
-   <div id="goalHabitView" style="display:block"><div class="card" style="padding:16px"><div class="goal-toolbar"><div><h2 style="margin:0;font-weight:500">Habit tracker</h2><p class="small muted" style="margin:4px 0 0">Compare a frequência planejada com a realizada.</p></div></div><div class="goal-habit-controls"><label class="small">Visualização <select id="goalHabitViewMode"><option value="month">Mês</option><option value="week">Semana</option></select></label><label class="small">Mês <input id="goalHabitMonth" type="month"></label><label class="small" id="goalHabitWeekWrap" style="display:none">Semana <select id="goalHabitWeekSelect"></select></label><label class="small">Pilar <select id="goalHabitPillarFilter"><option value="">Todos os pilares</option></select></label><span class="habit-tracker-inline-hint">Clique nas células para marcar.</span></div><div id="goalHabitSummary"></div><div id="goalHabitList" class="goal-habit-list"></div></div></div>
+   <div id="goalHabitView" style="display:block"><div class="card" style="padding:16px"><div class="goal-toolbar"><div><h2 style="margin:0;font-weight:500">Habit tracker</h2><p class="small muted" style="margin:4px 0 0">Compare a frequência planejada com a realizada.</p></div></div><div class="goal-habit-controls"><label class="small">Visualização <select id="goalHabitViewMode"><option value="month">Mês</option><option value="week">Semana</option></select></label><label class="small">Mês <input id="goalHabitMonth" type="month"></label><label class="small" id="goalHabitWeekWrap" style="display:none">Semana <select id="goalHabitWeekSelect"></select></label><label class="small">Pilar <select id="goalHabitPillarFilter"><option value="">Todos os pilares</option></select></label><span class="habit-tracker-inline-hint">Marque os hábitos diários nos blocos abaixo.</span></div><div id="goalHabitSummary"></div><div id="goalHabitList" class="goal-habit-list"></div></div></div>
 </section>
 
 <section class="page" id="studies">
@@ -2052,6 +2075,10 @@ function renderGoalHabitTracker2027(){
  const allHabits=data.goalHabits2027.filter(h=>!h.archived);
  pillarSelect.parentElement.style.display="none";
  const habits=allHabits;
+ const dailyHabits=habits.filter(h=>(h.frequency||"specific")==="daily");
+ const dailyDateInput=document.getElementById("goalHabitDailyDate");
+ if(dailyDateInput&&!dailyDateInput.value)dailyDateInput.value=goalDateISO2027(new Date());
+ const dailyDate=dailyDateInput?.value||goalDateISO2027(new Date());
  let totalTarget=0,totalDone=0;
  const weekday=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],today=goalDateISO2027(new Date());
  const periods=[{key:"allday",title:"Dia inteiro"},{key:"morning",title:"Manhã"},{key:"afternoon",title:"Tarde"},{key:"evening",title:"Noite"}];
@@ -2072,10 +2099,22 @@ function renderGoalHabitTracker2027(){
   }).join("");
   return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+period.title+'</h3><span>'+list.length+' hábitos</span></div><div class="habit-table-scroll"><div class="habit-table" style="--habit-days:'+dates.length+'"><div class="habit-table-head habit-table-row"><div class="habit-table-corner">HÁBITO</div><div class="habit-table-corner">PILAR</div>'+dateHeader+'</div>'+rows+'</div></div></section>';
  };
- const sections=periods.map(period=>renderPeriod(habits.filter(h=>(h.period||"morning")===period.key),period)).join("");
+ const dailyBlocks=periods.map(period=>{
+  const list=dailyHabits.filter(h=>(h.period||"morning")===period.key);
+  if(!list.length)return "";
+  const cards=list.map(h=>{
+   const done=!!(h.completions&&h.completions[dailyDate]);
+   return '<article class="daily-habit-card '+(done?"is-done":"")+'"><button type="button" class="daily-habit-check" aria-label="'+(done?"Desmarcar ":"Concluir ")+esc(h.name)+'" onclick="window.toggleGoalHabit2027(\''+h.id+'\',\''+dailyDate+'\','+(!done)+')">'+(done?"✓":"")+'</button><div class="daily-habit-info"><strong>'+esc(h.name)+'</strong><small>'+esc(h.pillarName||"Sem pilar")+'</small></div><span class="daily-habit-status">'+(done?"Concluído":"Pendente")+'</span><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></article>';
+  }).join("");
+  return '<section class="daily-habit-period"><div class="daily-habit-period-head">'+period.title+' <span>'+list.filter(h=>h.completions&&h.completions[dailyDate]).length+'/'+list.length+'</span></div><div class="daily-habit-grid">'+cards+'</div></section>';
+ }).join("");
+ const dailySection=dailyHabits.length?'<section class="daily-habit-section"><div class="daily-habit-section-head"><div><h3>Hábitos diários</h3><p>Marque cada hábito conforme realizar ao longo do dia.</p></div><label>Dia <input type="date" id="goalHabitDailyDate" value="'+dailyDate+'"></label></div>'+dailyBlocks+'</section>':"";
+ const sections=periods.map(period=>renderPeriod(habits.filter(h=>(h.frequency||"specific")!=="daily"&&(h.period||"morning")===period.key),period)).join("");
  const pct=totalTarget?Math.round(totalDone/totalTarget*100):0;
  document.getElementById("goalHabitSummary").innerHTML='<div class="habit-tracker-kpis"><div><span>Hábitos ativos</span><strong>'+habits.length+'</strong></div><div><span>Realizado</span><strong>'+totalDone+' <small>/ '+totalTarget+'</small></strong></div><div><span>Atingimento</span><strong>'+pct+'%</strong></div></div><div class="habit-tracker-legend"><span><i class="done"></i> Concluído</span><span><i></i> Pendente</span><span><i class="na"></i> Não previsto</span></div>';
- host.innerHTML=sections||'<div class="goal-habit-empty">Nenhum hábito cadastrado para este filtro. Cadastre hábitos no mapa de metas.</div>';
+ host.innerHTML=dailySection+sections||'<div class="goal-habit-empty">Nenhum hábito cadastrado para este filtro. Cadastre hábitos no mapa de metas.</div>';
+ const dailyDateControl=document.getElementById("goalHabitDailyDate");
+ if(dailyDateControl)dailyDateControl.addEventListener("change",renderGoalHabitTracker2027);
 }
 window.toggleGoalHabit2027=(id,date,checked)=>{const h=data.goalHabits2027.find(x=>x.id===id);if(!h)return;h.completions=h.completions||{};if(checked)h.completions[date]=true;else delete h.completions[date];save();renderGoalHabitTracker2027()};
 window.editGoalHabit2027=id=>{const h=data.goalHabits2027.find(x=>String(x.id)===String(id));if(!h)return;const form='<form><div class="form-grid"><div class="field full"><label>Nome do hábito</label><input name="name" required maxlength="100" value="'+esc(h.name||"")+'"></div><div class="field"><label>Período</label><select name="period"><option value="allday" '+(h.period==="allday"?"selected":"")+'>Dia inteiro</option><option value="morning" '+((h.period||"morning")==="morning"?"selected":"")+'>Manhã</option><option value="afternoon" '+(h.period==="afternoon"?"selected":"")+'>Tarde</option><option value="evening" '+(h.period==="evening"?"selected":"")+'>Noite</option></select></div><div class="field"><label>Frequência</label><select name="frequency"><option value="daily" '+((h.frequency||"weekly")==="daily"?"selected":"")+'>Diária</option><option value="weekly" '+((h.frequency||"weekly")==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(h.frequency==="monthly"?"selected":"")+'>Mensal</option></select></div><div class="field"><label>Meta de realizações</label><input name="targetCount" type="number" min="1" max="31" value="'+(Number(h.targetCount)||1)+'"></div><div class="field full"><label>Dias da semana (para frequência semanal)</label><div class="habit-weekday-options">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>'<label><input type="checkbox" name="weekdays" value="'+i+'" '+((h.weekdays||[]).includes(i)?"checked":"")+'> '+d+'</label>').join("")+'</div></div><div class="field"><label>Dia do mês (para frequência mensal)</label><input name="monthDay" type="number" min="1" max="31" value="'+(h.monthDay||"")+'" placeholder="Ex.: 10"></div><div class="field"><label>Horário de início</label><input name="habitStart" type="time" value="'+esc(h.habitStart||"")+'"></div><div class="field"><label>Horário de fim</label><input name="habitEnd" type="time" value="'+esc(h.habitEnd||"")+'"></div><div class="field"><label>Horas planejadas</label><input name="plannedHours" type="number" min="0" max="24" step="0.25" value="'+(h.plannedHours??"")+'" placeholder="Ex.: 1,5"></div></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Salvar alterações</button></div></form>';openModal("Editar hábito",form,fd=>{h.name=String(fd.get("name")||"").trim();h.period=fd.get("period")||"morning";h.frequency=fd.get("frequency")||"weekly";h.targetCount=Math.max(1,Math.min(31,Number(fd.get("targetCount"))||1));h.weekdays=fd.getAll("weekdays").map(Number);h.monthDay=fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null;h.habitStart=fd.get("habitStart")||"";h.habitEnd=fd.get("habitEnd")||"";h.plannedHours=fd.get("plannedHours")?Math.max(0,Math.min(24,Number(String(fd.get("plannedHours")).replace(",",".")))):0;const g=data.goalMaps2027.find(x=>x.id===h.goalId),a=g?.pillars?.[h.pillarIndex]?.actions?.find(x=>x&&String(x.convertedId)===String(h.id));if(a)a.text=h.name;save();renderGoalHabitTracker2027();renderGoalMaps()})};

@@ -1155,7 +1155,8 @@ function renderDay(){
  const personal=data.activities.filter(a=>a.date===d).map(a=>({...a,kind:"personal"}));
  const projectFixed=allProjectActions().filter(a=>(a.plannedDate||a.start)===d&&a.status!=="Cancelada").map(a=>({...a,kind:"project",actionId:a.id,projectId:a.projectId||"independent",pillar:Number(a.pillar)||0}));
  const exerciseFixed=(data.exerciseActivities||[]).filter(a=>(a.days||[]).includes(dateObj.getDay())).map(a=>({...a,kind:"exercise",status:(a.completedDates||[]).includes(d)?"Concluída":"Pendente"}));
- const fixed=[...personal,...recurring,...projectFixed,...exerciseFixed].sort((a,b)=>(a.start||a.startTime||"").localeCompare(b.start||b.startTime||""));
+ const weeklyHabitFixed=(data.goalHabits2027||[]).filter(h=>!h.archived&&(h.frequency||"specific")==="weekly"&&(h.weekdays||[]).includes(dateObj.getDay())).map(h=>({...h,kind:"habit",status:h.completions&&h.completions[d]?"Concluída":"Pendente",pillarName:h.pillarName||"Sem pilar"}));
+ const fixed=[...personal,...recurring,...projectFixed,...exerciseFixed,...weeklyHabitFixed].sort((a,b)=>(a.start||a.startTime||"").localeCompare(b.start||b.startTime||""));
  const host=document.getElementById("dayFixedActivities");
  function card(a){
   const pidx=Number(a.pillar)||0;
@@ -1165,9 +1166,9 @@ function renderDay(){
   const done=a.status==="Concluída";
   const plannedValue=a.kind==="exercise"?(Number(a.minutes)||30)/60:a.kind==="project"?Number(a.plannedHours??a.estimate??0):duration(a);
   const actualValue=a.kind==="exercise"?(Number(a.actual)||0):Number(a.actual)||0;
-  const meta=a.kind==="project"?(a.projectName||"Sem projeto")+" · "+(pillars[pidx]||"Sem pilar")+" · "+Number(a.plannedHours??a.estimate??0).toLocaleString("pt-BR")+"h planejadas":a.kind==="exercise"?(a.category||"Exercício")+" · "+(Number(a.minutes)||30)+" min · Recorrente":(pillars[pidx]||"Sem pilar")+(a.kind==="recurring"?" · Recorrente":"")+(plannedValue?" · "+plannedValue.toLocaleString("pt-BR")+"h planejadas":"");
+  const meta=a.kind==="project"?(a.projectName||"Sem projeto")+" · "+(pillars[pidx]||"Sem pilar")+" · "+Number(a.plannedHours??a.estimate??0).toLocaleString("pt-BR")+"h planejadas":a.kind==="exercise"?(a.category||"Exercício")+" · "+(Number(a.minutes)||30)+" min · Recorrente":a.kind==="habit"?(a.pillarName||"Sem pilar")+" · Hábito semanal":(pillars[pidx]||"Sem pilar")+(a.kind==="recurring"?" · Recorrente":"")+(plannedValue?" · "+plannedValue.toLocaleString("pt-BR")+"h planejadas":"");
   const id=String(a.kind==="project"?a.actionId:a.id);
-  const edit=a.kind==="project"?'editAction(\''+(a.projectId||"independent")+'\',\''+id+'\')':a.kind==="exercise"?'editExercise(\''+id+'\')':'window.editActivity(\''+id+'\')';
+  const edit=a.kind==="project"?'editAction(\''+(a.projectId||"independent")+'\',\''+id+'\')':a.kind==="exercise"?'editExercise(\''+id+'\')':a.kind==="habit"?'window.editGoalHabit2027(\''+id+'\')':'window.editActivity(\''+id+'\')';
   const kind=a.kind;
   return '<article class="day-fixed-row '+(done?"done":"")+'">'+
    '<div class="day-fixed-time">'+esc(time)+'</div>'+
@@ -1221,8 +1222,10 @@ window.setFixedDone=(kind,id,date,checked)=>{
   if(a)applyActionLifecycle(a,checked?"Concluída":"Próximas ações");
  }else if(kind==="exercise"){
   const a=(data.exerciseActivities||[]).find(x=>String(x.id)===String(id));if(a){a.completedDates=Array.isArray(a.completedDates)?a.completedDates:[];a.completedDates=a.completedDates.filter(x=>x!==date);if(checked)a.completedDates.push(date)}
+ }else if(kind==="habit"){
+  const h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(id));if(h){h.completions=h.completions||{};if(checked)h.completions[date]=true;else delete h.completions[date]}
  }
- save();renderDay();
+ save();renderDay();if(typeof renderGoalHabitTracker2027==="function")renderGoalHabitTracker2027();
 };
 window.editActivity=id=>{
   const recurring=String(id).startsWith("rec-");

@@ -653,7 +653,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 /* Compact table layout: one shared date header per frequency group */
 .habit-table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e3eaf2;border-radius:10px;background:#fff}
 .habit-table{width:max-content;min-width:100%;--habit-name-width:230px}
-.habit-table-head,.habit-table-row{display:grid;grid-template-columns:220px 135px repeat(var(--habit-days),34px);align-items:center;min-width:max-content}
+.habit-table-head,.habit-table-row{display:grid;grid-template-columns:320px 145px repeat(var(--habit-days),34px);align-items:center;min-width:max-content}
 .habit-table-head{position:sticky;top:0;z-index:3;background:#f4f7fb;border-bottom:1px solid #dfe7f0}
 .habit-table-corner,.habit-table-name{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #e5ebf2}
 .habit-table-corner{z-index:4;background:#f4f7fb;padding:7px 10px;font-size:9px;font-weight:700;letter-spacing:.05em;color:#718198}
@@ -661,7 +661,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-table-date strong{font-size:10px;color:#52667e;font-weight:650}.habit-table-date.today{background:#e4eef8;color:#1d5688}.habit-table-date.today strong{color:#174d7d}
 .habit-table-row{min-height:43px;border-bottom:1px solid #edf1f5}.habit-table-row:last-child{border-bottom:0}
 .habit-table-name{height:43px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px}
-.habit-table-name strong{font-size:11px;line-height:1.15;color:#2b4058;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
+.habit-table-name strong{font-size:11px;line-height:1.15;color:#2b4058;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:305px}
 .habit-table-name small{font-size:9px;color:#7b8a9b}
 .habit-table-pillar{height:43px;padding:4px 9px;display:flex;align-items:center;border-right:1px solid #edf1f5;color:#718198;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff}
 .habit-row-progress{height:3px;background:#edf1f5;border-radius:8px;overflow:hidden;width:72px;margin-top:1px}.habit-row-progress span{height:100%;display:block;background:#6c91b8;border-radius:8px}
@@ -669,7 +669,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-table-cell:hover:not(:disabled){border-color:#6f96bd;background:#edf4fb}.habit-table-cell.done{background:#285f91;border-color:#285f91;color:#fff;font-weight:800}
 .habit-table-cell.not-applicable{background:#f1f4f7;border-style:dashed;border-color:#e1e6ec;cursor:not-allowed}
 .habit-table-cell.today:not(.done){outline:1px solid #a9c5df;outline-offset:1px}
-@media(max-width:760px){.habit-table{--habit-name-width:170px}.habit-table-head,.habit-table-row{grid-template-columns:var(--habit-name-width) repeat(var(--habit-days),32px)}.habit-table-name strong{max-width:150px}.habit-table-cell{width:22px;height:22px}}
+@media(max-width:760px){.habit-table-head,.habit-table-row{grid-template-columns:230px 115px repeat(var(--habit-days),32px)}.habit-table-name strong{max-width:215px}.habit-table-cell{width:22px;height:22px}}
 
 /* Estudos — roleta semanal e lista de temas */
 .study-layout{display:grid;grid-template-columns:minmax(320px,1.05fr) minmax(300px,.95fr);gap:16px;align-items:start}

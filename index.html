@@ -612,6 +612,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .day-habits-empty{padding:14px;border:1px dashed var(--line);border-radius:12px;color:var(--muted);font-size:13px}
 
 
+.habit-pillar-section{margin:18px 0 24px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}.habit-pillar-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--line)}.habit-pillar-heading h2{margin:0;font-size:16px;font-weight:650;color:var(--text)}.habit-pillar-heading span{font-size:12px;color:var(--muted)}
 /* Habit tracker hybrid — monthly/weekly inline grid, blue palette */
 #goalHabitView>.card{padding:20px!important;border-color:#dce5ef}
 #goalHabitView .goal-habit-controls{align-items:end;gap:12px}
@@ -2050,14 +2051,10 @@ function renderGoalHabitTracker2027(){
  const habits=allHabits.filter(h=>!pillarSelect.value||h.pillarName===pillarSelect.value);
  let totalTarget=0,totalDone=0;
  const weekday=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],today=goalDateISO2027(new Date());
- const groups=[
-  {key:"morning",title:"Manhã",filter:h=>(h.period||"morning")==="morning"},
-  {key:"afternoon",title:"Tarde",filter:h=>(h.period||"morning")==="afternoon"},
-  {key:"evening",title:"Noite",filter:h=>(h.period||"morning")==="evening"}
- ];
+ const periods=[{key:"morning",title:"Manhã"},{key:"afternoon",title:"Tarde"},{key:"evening",title:"Noite"}];
  const dateHeader=dates.map(d=>{const dt=new Date(d+"T12:00:00"),wd=weekday[(dt.getDay()+6)%7];return '<div class="habit-table-date '+(d===today?"today":"")+'"><span>'+wd+'</span><strong>'+dt.getDate()+'</strong></div>'}).join("");
- const sections=groups.map(g=>{
-  const list=habits.filter(g.filter);if(!list.length)return "";
+ const renderPeriod=(list,period)=>{
+  if(!list.length)return "";
   const rows=list.map(h=>{
    const freq=h.frequency||"specific",measureDates=(weekly&&freq==="monthly")?monthDates:dates;
    const target=goalHabitTarget2027(h,measureDates,month),done=measureDates.filter(d=>h.completions&&h.completions[d]).length;
@@ -2070,8 +2067,16 @@ function renderGoalHabitTracker2027(){
    }).join("");
    return '<div class="habit-table-row"><div class="habit-table-name"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><strong>'+esc(h.name)+'</strong><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></div><small>'+esc(label)+' · '+done+'/'+target+'</small><div class="habit-row-progress"><span style="width:'+pct+'%"></span></div></div>'+cells+'</div>';
   }).join("");
-  return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+g.title+'</h3><span>'+list.length+' hábitos</span></div><div class="habit-table-scroll"><div class="habit-table" style="--habit-days:'+dates.length+'"><div class="habit-table-head"><div class="habit-table-corner">HÁBITO</div>'+dateHeader+'</div>'+rows+'</div></div></section>';
+  return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+period.title+'</h3><span>'+list.length+' hábitos</span></div><div class="habit-table-scroll"><div class="habit-table" style="--habit-days:'+dates.length+'"><div class="habit-table-head"><div class="habit-table-corner">HÁBITO</div>'+dateHeader+'</div>'+rows+'</div></div></section>';
+ };
+ const pillarSections=pillars.map(pillar=>{
+  const pillarHabits=habits.filter(h=>(h.pillarName||"Sem pilar")===pillar);
+  const periodSections=periods.map(period=>renderPeriod(pillarHabits.filter(h=>(h.period||"morning")===period.key),period)).join("");
+  return periodSections?'<section class="habit-pillar-section"><div class="habit-pillar-heading"><h2>'+esc(pillar)+'</h2><span>'+pillarHabits.length+' hábitos</span></div>'+periodSections+'</section>':"";
  }).join("");
+ const unassigned=habits.filter(h=>!h.pillarName);
+ const unassignedSections=periods.map(period=>renderPeriod(unassigned.filter(h=>(h.period||"morning")===period.key),period)).join("");
+ const sections=pillarSections+(unassignedSections?'<section class="habit-pillar-section"><div class="habit-pillar-heading"><h2>Sem pilar</h2><span>'+unassigned.length+' hábitos</span></div>'+unassignedSections+'</section>':"");
  const pct=totalTarget?Math.round(totalDone/totalTarget*100):0;
  document.getElementById("goalHabitSummary").innerHTML='<div class="habit-tracker-kpis"><div><span>Hábitos ativos</span><strong>'+habits.length+'</strong></div><div><span>Realizado</span><strong>'+totalDone+' <small>/ '+totalTarget+'</small></strong></div><div><span>Atingimento</span><strong>'+pct+'%</strong></div></div><div class="habit-tracker-legend"><span><i class="done"></i> Concluído</span><span><i></i> Pendente</span><span><i class="na"></i> Não previsto</span></div>';
  host.innerHTML=sections||'<div class="goal-habit-empty">Nenhum hábito cadastrado para este filtro. Cadastre hábitos no mapa de metas.</div>';

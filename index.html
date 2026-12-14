@@ -2025,7 +2025,7 @@ window.editGoalAction2027=(pi,ai)=>{
   }
   p.actions[ai]=a;save();renderGoalMaps();renderPlan();
  });
- const editLinked=document.getElementById("goalEditLinkedProject");if(editLinked)editLinked.addEventListener("click",()=>{const project=(data.projects||[]).find(x=>String(x.id)===String(a.convertedId));if(!project){alert("Não localizei o projeto vinculado. Ele pode ter sido excluído.");return}document.getElementById("modal").classList.remove("open");projectForm(project)});
+ const habitFrequency=document.querySelector('#modalBody [name="frequency"]');if(habitFrequency)habitFrequency.addEventListener("change",()=>{const weekly=document.getElementById("habitWeeklyDays"),monthly=document.getElementById("habitMonthDay");if(weekly)weekly.style.display=habitFrequency.value==="weekly"?"block":"none";if(monthly)monthly.style.display=habitFrequency.value==="monthly"?"block":"none"}); const editLinked=document.getElementById("goalEditLinkedProject");if(editLinked)editLinked.addEventListener("click",()=>{const project=(data.projects||[]).find(x=>String(x.id)===String(a.convertedId));if(!project){alert("Não localizei o projeto vinculado. Ele pode ter sido excluído.");return}document.getElementById("modal").classList.remove("open");projectForm(project)});
  const deleteLinked=document.getElementById("goalDeleteLinkedProject");if(deleteLinked)deleteLinked.addEventListener("click",()=>{if(!linkedProject){alert("Não localizei o projeto vinculado.");return}window.deleteProject(linkedProject.id)});
  const kindSelect=document.querySelector('#modalBody [name="kind"]');if(kindSelect)kindSelect.addEventListener("change",()=>{const field=document.getElementById("goalHabitFrequencyField");if(field)field.style.display=kindSelect.value==="habit"?"block":"none"});
 };

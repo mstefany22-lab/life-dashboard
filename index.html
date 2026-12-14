@@ -682,13 +682,11 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 @media(max-width:480px){.habit-frequency-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.habit-frequency-tabs button{justify-content:center;padding:9px 5px;font-size:11px}}
 
 
-/* Estado visual dos hábitos: verde concluído, vermelho pendente */
-.daily-habit-card{background:#fff1f0;border-color:#f0c9c6;transition:background .15s,border-color .15s}
-.daily-habit-card .daily-habit-check{background:#fff;border-color:#e2aaa5;color:#fff}
-.daily-habit-card .daily-habit-status{color:#b64b45;font-weight:650}
-.daily-habit-card.is-done{background:#edf7ef;border-color:#b9d9c0}
+/* Estado visual dos hábitos: card vermelho pendente e verde concluído */
+.daily-habit-card{background:#fff0ef;border-color:#e9b9b5;transition:background .15s,border-color .15s}
+.daily-habit-card .daily-habit-check{background:#fff;border-color:#d98f88;color:#fff}
+.daily-habit-card.is-done{background:#eaf5ec;border-color:#a9d0b1}
 .daily-habit-card.is-done .daily-habit-check{background:#438b59;border-color:#438b59;color:#fff}
-.daily-habit-card.is-done .daily-habit-status{color:#39774b}
 
 /* Hábitos diários em blocos rápidos: sem grade extensa de 31 dias */
 .daily-habit-section{margin:18px 0 24px;padding:16px;background:#f7f9fc;border:1px solid #dfe8f2;border-radius:14px}
@@ -2123,7 +2121,7 @@ function renderGoalHabitTracker2027(){
   if(!list.length)return "";
   const cards=list.map(h=>{
    const done=!!(h.completions&&h.completions[dailyDate]);
-   return '<article class="daily-habit-card '+(done?"is-done":"")+'"><button type="button" class="daily-habit-check" aria-label="'+(done?"Desmarcar ":"Concluir ")+esc(h.name)+'" onclick="window.toggleGoalHabit2027(\''+h.id+'\',\''+dailyDate+'\','+(!done)+')">'+(done?"✓":"")+'</button><div class="daily-habit-info"><strong>'+esc(h.name)+'</strong><small>'+esc(h.pillarName||"Sem pilar")+'</small></div><span class="daily-habit-status">'+(done?"Concluído":"Pendente")+'</span><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></article>';
+   return '<article class="daily-habit-card '+(done?"is-done":"")+'"><button type="button" class="daily-habit-check" aria-label="'+(done?"Desmarcar ":"Concluir ")+esc(h.name)+'" onclick="window.toggleGoalHabit2027(\''+h.id+'\',\''+dailyDate+'\','+(!done)+')">'+(done?"✓":"")+'</button><div class="daily-habit-info"><strong>'+esc(h.name)+'</strong><small>'+esc(h.pillarName||"Sem pilar")+'</small></div><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></article>';
   }).join("");
   return '<section class="daily-habit-period"><div class="daily-habit-period-head">'+period.title+' <span>'+list.filter(h=>h.completions&&h.completions[dailyDate]).length+'/'+list.length+'</span></div><div class="daily-habit-grid">'+cards+'</div></section>';
  }).join("");

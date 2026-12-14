@@ -681,6 +681,15 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-frequency-tabs button.active span{background:#dce9f5}
 @media(max-width:480px){.habit-frequency-tabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.habit-frequency-tabs button{justify-content:center;padding:9px 5px;font-size:11px}}
 
+
+/* Estado visual dos hábitos: verde concluído, vermelho pendente */
+.daily-habit-card{background:#fff1f0;border-color:#f0c9c6;transition:background .15s,border-color .15s}
+.daily-habit-card .daily-habit-check{background:#fff;border-color:#e2aaa5;color:#fff}
+.daily-habit-card .daily-habit-status{color:#b64b45;font-weight:650}
+.daily-habit-card.is-done{background:#edf7ef;border-color:#b9d9c0}
+.daily-habit-card.is-done .daily-habit-check{background:#438b59;border-color:#438b59;color:#fff}
+.daily-habit-card.is-done .daily-habit-status{color:#39774b}
+
 /* Hábitos diários em blocos rápidos: sem grade extensa de 31 dias */
 .daily-habit-section{margin:18px 0 24px;padding:16px;background:#f7f9fc;border:1px solid #dfe8f2;border-radius:14px}
 .daily-habit-section-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}

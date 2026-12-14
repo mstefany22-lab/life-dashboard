@@ -738,6 +738,44 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .daily-habit-grid .daily-habit-card:not(.is-done){background:#fff0ef!important;border-color:#e9b9b5!important}
 .daily-habit-grid .daily-habit-card.is-done{background:#eaf5ec!important;border-color:#a9d0b1!important}
 
+
+/* Visão semanal — agenda em cartões por dia */
+#weeklyDays{width:100%;min-width:0}
+.week-agenda-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;padding:12px 15px;background:#f5f7fa;border:1px solid var(--line);border-radius:12px}
+.week-agenda-heading>div:first-child{display:flex;flex-direction:column;gap:3px}
+.week-agenda-heading strong{font-size:13px;color:var(--ink)}
+.week-agenda-heading span{font-size:10px;color:var(--muted)}
+.week-agenda-legend{display:flex;gap:12px;flex-wrap:wrap}
+.week-agenda-legend span{display:flex;align-items:center;gap:5px}
+.week-agenda-legend i{width:8px;height:8px;border-radius:50%;background:#d88b83}
+.week-agenda-legend i.done{background:#57966a}
+.week-agenda-grid{display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:9px;overflow-x:auto;padding:1px 1px 8px}
+.week-day-card{display:flex;flex-direction:column;min-width:0;min-height:225px;background:#fff;border:1px solid var(--line);border-radius:13px;overflow:hidden}
+.week-day-card.is-today{border-color:#8eabc9;box-shadow:0 0 0 2px #e4edf6}
+.week-day-head{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:11px 10px 8px;background:#f7f9fb;border-bottom:1px solid #edf0f4}
+.week-day-head>div{display:flex;flex-direction:column;gap:2px}
+.week-day-name{font-size:10px;font-weight:700;color:#718198;text-transform:uppercase;letter-spacing:.04em}
+.week-day-head strong{font-size:13px;color:var(--ink)}
+.week-day-count{font-size:10px;font-weight:700;color:#557b9f;background:#eaf1f8;border-radius:20px;padding:4px 7px}
+.week-day-progress{height:3px;background:#f4e5e3}
+.week-day-progress span{display:block;height:100%;background:#57966a}
+.week-day-events{display:flex;flex-direction:column;gap:7px;padding:9px;flex:1}
+.week-agenda-event{position:relative;padding:8px 8px 7px 10px;border:1px solid #e8edf2;border-left:3px solid #d88b83;border-radius:8px;background:#fff8f7;min-width:0}
+.week-agenda-event.is-done{border-left-color:#57966a;background:#f2f8f3}
+.week-event-top{display:flex;align-items:flex-start;gap:6px}
+.week-event-top strong{font-size:10px;line-height:1.35;color:#34465a;overflow-wrap:anywhere}
+.week-event-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#d88b83;margin-top:3px}
+.week-agenda-event.is-done .week-event-dot{background:#57966a}
+.week-event-meta{display:flex;flex-wrap:wrap;gap:4px 7px;margin:5px 0 0 13px;font-size:9px;color:#718198}
+.week-event-project{margin:4px 0 0 13px;font-size:9px;color:#8491a0;overflow-wrap:anywhere}
+.week-event-status{margin:6px 0 0 13px;font-size:9px;font-weight:700;color:#b65f57}
+.week-agenda-event.is-done .week-event-status{color:#4b865d}
+.week-day-empty{padding:18px 5px;text-align:center;font-size:10px;line-height:1.5;color:#9aa5b2}
+.week-day-foot{display:flex;justify-content:space-between;gap:4px;padding:8px 9px;border-top:1px solid #edf0f4;font-size:9px;color:#718198}
+.week-day-foot span:first-child{color:#4b865d}
+@media(max-width:1100px){.week-agenda-grid{grid-template-columns:repeat(7,minmax(165px,1fr))}}
+@media(max-width:650px){.week-agenda-heading{align-items:flex-start;flex-direction:column}.week-agenda-grid{grid-template-columns:repeat(7,minmax(175px,1fr))}}
+
 </style>
 </head>
 <body>
@@ -1710,33 +1748,18 @@ function renderWeekly(){
   },0);
   completed+=items.filter(a=>a.status==="Concluída").length;total+=items.length;
  });
- const startMinutes=5*60+30,endMinutes=22*60,slots=[];
- for(let mins=startMinutes;mins<=endMinutes;mins+=30)slots.push(mins);
- const timeLabel=mins=>String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");
- const eventHtml=a=>`<div class="review-event ${a.status==="Concluída"?"done":""}" style="background:${colors[Number(a.pillar)||0]||"#eef2f6"};border-left-color:${a.status==="Concluída"?"#4d966d":"#8096ad"}"><strong>${esc(a.name)}</strong><div class="event-meta">${a.start&&a.end?esc(a.start)+"–"+esc(a.end)+" · ":""}${esc(pillars[Number(a.pillar)||0]||"")}</div><div class="event-meta">${a.status==="Concluída"?"✓ Concluída":"○ Pendente"}${a.projectName?" · "+esc(a.projectName):a.recurringId?" · Recorrente":""}</div></div>`;
- let calendar=`<div class="review-calendar-wrap"><div class="review-calendar"><div class="review-cal-head">HORÁRIO</div>`;
- days.forEach((day,i)=>{const d=new Date(day+"T12:00:00");calendar+=`<div class="review-cal-head"><strong>${shortNames[d.getDay()]}</strong><div style="font-weight:500;margin-top:2px">${d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}</div><div style="font-size:9px;font-weight:500;margin-top:3px">${dayItems[i].filter(a=>a.status==="Concluída").length}/${dayItems[i].length} concluídas</div></div>`});
- slots.forEach((mins,row)=>{
-  calendar+=`<div class="review-time">${timeLabel(mins)}</div>`;
-  days.forEach((day,i)=>{
-   const items=dayItems[i].filter(a=>{
-    if(a.status!=="Concluída"||!a.start)return false;
-    const [h,m]=a.start.split(":").map(Number);
-    return h*60+m>=startMinutes&&h*60+m<=endMinutes&&Math.floor((h*60+m-startMinutes)/30)===row;
-   });
-   calendar+=`<div class="review-cal-cell">${items.map(eventHtml).join("")}</div>`;
-  });
- });
- calendar+=`<div class="review-time" style="font-size:9px;line-height:1.2">FEITAS<br>SEM HORA</div>`;
- days.forEach((day,i)=>{
-  const items=dayItems[i].filter(a=>{
-   if(a.status!=="Concluída"||a.start==="")return a.status==="Concluída";
-   const [h,m]=a.start.split(":").map(Number);
-   return h*60+m<startMinutes||h*60+m>endMinutes;
-  });
-  calendar+=`<div class="review-cal-cell">${items.map(a=>`<div class="review-event done" style="background:${colors[Number(a.pillar)||0]||"#eef2f6"};border-left-color:#4d966d"><strong>${esc(a.name)}</strong><div class="event-meta">✓ Concluída · ${esc(pillars[Number(a.pillar)||0]||"")}</div>${a.projectName?`<div class="event-meta">${esc(a.projectName)}</div>`:""}</div>`).join("")}</div>`;
- });
- calendar+=`</div></div>`;
+ const todayISO=dateISO();
+ const weekStart=new Date(days[0]+"T12:00:00");
+ const weekEnd=new Date(days[6]+"T12:00:00");
+ const weekRange=weekStart.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"})+" – "+weekEnd.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"});
+ const eventHtml=a=>'<article class="week-agenda-event '+(a.status==="Concluída"?"is-done":"is-pending")+'"><div class="week-event-top"><span class="week-event-dot"></span><strong>'+esc(a.name)+'</strong></div><div class="week-event-meta">'+(a.start&&a.end?'<span>'+esc(a.start)+'–'+esc(a.end)+'</span>':(a.start?'<span>'+esc(a.start)+'</span>':'<span>Sem horário</span>'))+'<span>'+esc(pillars[Number(a.pillar)||0]||"Sem pilar")+'</span></div>'+(a.projectName?'<div class="week-event-project">'+esc(a.projectName)+'</div>':a.recurringId?'<div class="week-event-project">Atividade recorrente</div>':"")+'<div class="week-event-status">'+(a.status==="Concluída"?"Concluída":"Pendente")+'</div></article>';
+ const dayCards=days.map((day,i)=>{
+  const d=new Date(day+"T12:00:00"),items=[...dayItems[i]].sort((a,b)=>(a.start||"99:99").localeCompare(b.start||"99:99"));
+  const done=items.filter(a=>a.status==="Concluída").length,pending=items.length-done;
+  const dateLabel=d.toLocaleDateString("pt-BR",{day:"2-digit",month:"short"});
+  return '<section class="week-day-card '+(day===todayISO?"is-today":"")+'"><header class="week-day-head"><div><span class="week-day-name">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][d.getDay()]+'</span><strong>'+dateLabel+'</strong></div><span class="week-day-count">'+done+'/'+items.length+'</span></header><div class="week-day-progress"><span style="width:'+(items.length?done/items.length*100:0)+'%"></span></div><div class="week-day-events">'+(items.length?items.map(eventHtml).join(""):'<div class="week-day-empty">Nenhuma atividade registrada</div>')+'</div><footer class="week-day-foot"><span>'+done+' concluídas</span><span>'+pending+' pendentes</span></footer></section>';
+ }).join("");
+ const calendar='<div class="week-agenda-heading"><div><strong>'+weekRange+'</strong><span>Resumo dos compromissos e atividades por dia</span></div><div class="week-agenda-legend"><span><i class="done"></i> Concluída</span><span><i class="pending"></i> Pendente</span></div></div><div class="week-agenda-grid">'+dayCards+'</div>';
  document.getElementById("weeklyDays").innerHTML=calendar;
 
  // Consolida os dados da agenda da semana por pilar para os gráficos.

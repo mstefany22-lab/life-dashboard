@@ -733,7 +733,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 <section class="page" id="goals2027">
  <p class="intro">Transforme cada grande objetivo em pilares e pequenas ações. Cada mapa tem uma meta central e oito áreas ao redor, como um Sudoku.</p>
  <div class="goal-page-wrap">
-  <div class="goal-toolbar"><div><div class="eyebrow">Planejamento anual</div><h2 style="margin:4px 0 0;font-weight:500">Minhas 5 metas de 2027</h2></div><button class="btn primary" type="button" onclick="window.addGoal2027()">＋ Nova meta</button></div>
+  <div class="goal-toolbar"><div><div class="eyebrow">Planejamento anual</div><h2 style="margin:4px 0 0;font-weight:500">Minhas 7 metas de 2027</h2></div><button class="btn primary" type="button" onclick="window.addGoal2027()">＋ Nova meta</button></div>
   <div id="goalTabs" class="goal-switcher"></div>
 
   <div id="goalMapView">
@@ -1987,7 +1987,7 @@ function renderGoalMaps(){
 window.switchGoalView2027=view=>{goalView2027="map";document.getElementById("goalMapView").style.display="block"};
 window.selectGoal2027=i=>{selectedGoal2027=i;renderGoalMaps();if(goalView2027==="habits")renderGoalHabitTracker2027()};
 window.addGoal2027=()=>{
- if(data.goalMaps2027.length>=5){alert("Você já cadastrou as cinco metas planejadas para 2027.");return}
+ if(data.goalMaps2027.length>=7){alert("Você já cadastrou as sete metas planejadas para 2027.");return}
  openModal("Nova meta de 2027",'<form><div class="field"><label>Qual é a meta?</label><input name="title" required maxlength="80" placeholder="Ex.: reserva de R$ 20 mil..."></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Criar mapa</button></div></form>',fd=>{const title=String(fd.get("title")||"").trim();if(!title)return;data.goalMaps2027.push({id:crypto.randomUUID(),title,pillars:Array.from({length:8},()=>({name:"Novo pilar",actions:Array.from({length:8},()=>({text:"",kind:"action",done:false}))}))});selectedGoal2027=data.goalMaps2027.length-1;save();renderGoalMaps()});
 };
 window.editGoalTitle2027=()=>{const g=data.goalMaps2027[selectedGoal2027];if(!g)return;openModal("Editar meta",'<form><div class="field"><label>Meta central</label><input name="title" required maxlength="80" value="'+esc(g.title||"")+'"></div><div class="toolbar" style="justify-content:space-between;margin-top:16px"><button type="button" class="btn" onclick="window.deleteGoal2027()">Excluir meta</button><button class="btn primary">Salvar</button></div></form>',fd=>{g.title=String(fd.get("title")||"").trim();save();renderGoalMaps()})};

@@ -2135,8 +2135,17 @@ function renderGoalHabitTracker2027(){
  const tabs='<div class="habit-frequency-tabs" role="tablist" aria-label="Frequência dos hábitos"><button type="button" role="tab" aria-selected="'+(activeTab==="daily")+'" class="'+(activeTab==="daily"?"active":"")+'" onclick="window.setGoalHabitTab2027(\'daily\')">Diários <span>'+dailyHabits.length+'</span></button><button type="button" role="tab" aria-selected="'+(activeTab==="weekly")+'" class="'+(activeTab==="weekly"?"active":"")+'" onclick="window.setGoalHabitTab2027(\'weekly\')">Semanais <span>'+weeklyHabits.length+'</span></button><button type="button" role="tab" aria-selected="'+(activeTab==="monthly")+'" class="'+(activeTab==="monthly"?"active":"")+'" onclick="window.setGoalHabitTab2027(\'monthly\')">Mensais <span>'+monthlyHabits.length+'</span></button></div>';
  const activeContent=activeTab==="daily"?dailySection:activeTab==="weekly"?sections:monthlySections;
 
- const pct=totalTarget?Math.round(totalDone/totalTarget*100):0;
- document.getElementById("goalHabitSummary").innerHTML='<div class="habit-tracker-kpis"><div><span>Hábitos ativos</span><strong>'+habits.length+'</strong></div><div><span>Realizado</span><strong>'+totalDone+' <small>/ '+totalTarget+'</small></strong></div><div><span>Atingimento</span><strong>'+pct+'%</strong></div></div><div class="habit-tracker-legend"><span><i class="done"></i> Concluído</span><span><i></i> Pendente</span><span><i class="na"></i> Não previsto</span></div>';
+ let metricHabits=[],metricDates=[],metricTarget=0,metricDone=0,metricLabel="Aderência";
+ if(activeTab==="daily"){
+  metricHabits=dailyHabits;metricDates=[dailyDate];metricTarget=metricHabits.length;
+  metricDone=metricHabits.filter(h=>h.completions&&h.completions[dailyDate]).length;
+ }else{
+  metricHabits=activeTab==="weekly"?weeklyHabits:monthlyHabits;
+  metricDates=activeTab==="weekly"?dates:monthDates;
+  metricHabits.forEach(h=>{const target=goalHabitTarget2027(h,metricDates,month);metricTarget+=target;metricDone+=metricDates.filter(d=>h.completions&&h.completions[d]).length});
+ }
+ const pct=metricTarget?Math.min(100,Math.round(metricDone/metricTarget*100)):0;
+ document.getElementById("goalHabitSummary").innerHTML='<div class="habit-tracker-kpis"><div><span>Hábitos '+(activeTab==="daily"?"diários":activeTab==="weekly"?"semanais":"mensais")+'</span><strong>'+metricHabits.length+'</strong></div><div><span>Realizado no período</span><strong>'+metricDone+' <small>/ '+metricTarget+'</small></strong></div><div><span>'+metricLabel+'</span><strong>'+pct+'%</strong></div></div><div class="habit-tracker-legend"><span><i class="done"></i> Concluído</span><span><i></i> Pendente</span><span><i class="na"></i> Não previsto</span></div>';
  host.innerHTML=tabs+(activeContent||'<div class="goal-habit-empty">Nenhum hábito cadastrado nesta frequência. Cadastre ou edite seus hábitos no mapa de metas.</div>');
  const dailyDateControl=document.getElementById("goalHabitDailyDate");
  if(dailyDateControl)dailyDateControl.addEventListener("change",renderGoalHabitTracker2027);

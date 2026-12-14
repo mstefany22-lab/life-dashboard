@@ -653,7 +653,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 /* Compact table layout: one shared date header per frequency group */
 .habit-table-scroll{width:100%;overflow-x:auto;overscroll-behavior-x:contain;border:1px solid #e3eaf2;border-radius:10px;background:#fff}
 .habit-table{width:max-content;min-width:100%;--habit-name-width:230px}
-.habit-table-head,.habit-table-row{display:grid;grid-template-columns:var(--habit-name-width) repeat(var(--habit-days),34px);align-items:center;min-width:max-content}
+.habit-table-head,.habit-table-row{display:grid;grid-template-columns:220px 135px repeat(var(--habit-days),34px);align-items:center;min-width:max-content}
 .habit-table-head{position:sticky;top:0;z-index:3;background:#f4f7fb;border-bottom:1px solid #dfe7f0}
 .habit-table-corner,.habit-table-name{position:sticky;left:0;z-index:2;background:#fff;border-right:1px solid #e5ebf2}
 .habit-table-corner{z-index:4;background:#f4f7fb;padding:7px 10px;font-size:9px;font-weight:700;letter-spacing:.05em;color:#718198}
@@ -663,6 +663,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .habit-table-name{height:43px;padding:4px 10px;display:flex;flex-direction:column;justify-content:center;gap:1px}
 .habit-table-name strong{font-size:11px;line-height:1.15;color:#2b4058;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:210px}
 .habit-table-name small{font-size:9px;color:#7b8a9b}
+.habit-table-pillar{height:43px;padding:4px 9px;display:flex;align-items:center;border-right:1px solid #edf1f5;color:#718198;font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff}
 .habit-row-progress{height:3px;background:#edf1f5;border-radius:8px;overflow:hidden;width:72px;margin-top:1px}.habit-row-progress span{height:100%;display:block;background:#6c91b8;border-radius:8px}
 .habit-table-cell{width:23px;height:23px;justify-self:center;border:1px solid #d5dee8;border-radius:6px;background:#fff;color:#fff;cursor:pointer;padding:0;font-size:12px;line-height:1}
 .habit-table-cell:hover:not(:disabled){border-color:#6f96bd;background:#edf4fb}.habit-table-cell.done{background:#285f91;border-color:#285f91;color:#fff;font-weight:800}
@@ -2045,14 +2046,11 @@ function renderGoalHabitTracker2027(){
  const weekly=mode.value==="week";weekWrap.style.display=weekly?"block":"none";
  const monthDates=goalPeriodDates2027(month,null),dates=weekly?goalPeriodDates2027(month,weekSelect.value):monthDates;
  const allHabits=data.goalHabits2027.filter(h=>!h.archived);
- const pillars=[...new Set(allHabits.map(h=>h.pillarName).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
- const oldPillar=pillarSelect.value;
- pillarSelect.innerHTML='<option value="">Todos os pilares</option>'+pillars.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join("");
- pillarSelect.value=pillars.includes(oldPillar)?oldPillar:"";
- const habits=allHabits.filter(h=>!pillarSelect.value||h.pillarName===pillarSelect.value);
+ pillarSelect.parentElement.style.display="none";
+ const habits=allHabits;
  let totalTarget=0,totalDone=0;
  const weekday=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"],today=goalDateISO2027(new Date());
- const periods=[{key:"morning",title:"Manhã"},{key:"afternoon",title:"Tarde"},{key:"evening",title:"Noite"}];
+ const periods=[{key:"allday",title:"Dia inteiro"},{key:"morning",title:"Manhã"},{key:"afternoon",title:"Tarde"},{key:"evening",title:"Noite"}];
  const dateHeader=dates.map(d=>{const dt=new Date(d+"T12:00:00"),wd=weekday[(dt.getDay()+6)%7];return '<div class="habit-table-date '+(d===today?"today":"")+'"><span>'+wd+'</span><strong>'+dt.getDate()+'</strong></div>'}).join("");
  const renderPeriod=(list,period)=>{
   if(!list.length)return "";
@@ -2066,18 +2064,11 @@ function renderGoalHabitTracker2027(){
     const dt=new Date(d+"T12:00:00"),applicable=freq==="specific"?(h.days||[]).includes(dt.getDay()):freq==="weekly"?(h.weekdays||[]).length===0||(h.weekdays||[]).includes(dt.getDay()):freq==="monthly"?(!h.monthDay||dt.getDate()===Number(h.monthDay)):true,checked=!!(h.completions&&h.completions[d]),disabled=!applicable;
     return '<button type="button" class="habit-table-cell '+(checked?"done ":"")+(disabled?"not-applicable ":"")+(d===today?"today":"")+'" '+(disabled?'disabled ':'')+'title="'+(disabled?"Não previsto":(checked?"Concluído":"Marcar como concluído"))+' · '+d+'" aria-label="'+esc(h.name)+' · '+d+' · '+(checked?"concluído":disabled?"não previsto":"pendente")+'" '+(!disabled?'onclick="window.toggleGoalHabit2027(\''+h.id+'\',\''+d+'\','+(!checked)+')"':'')+'>'+(checked?"✓":"")+'</button>';
    }).join("");
-   return '<div class="habit-table-row"><div class="habit-table-name"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><strong>'+esc(h.name)+'</strong><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></div><small>'+esc(label)+' · '+done+'/'+target+'</small><div class="habit-row-progress"><span style="width:'+pct+'%"></span></div></div>'+cells+'</div>';
+   return '<div class="habit-table-row"><div class="habit-table-name"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><strong>'+esc(h.name)+'</strong><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></div><small>'+esc(label)+' · '+done+'/'+target+'</small><div class="habit-row-progress"><span style="width:'+pct+'%"></span></div></div><div class="habit-table-pillar">'+esc(h.pillarName||"—")+'</div>'+cells+'</div>';
   }).join("");
-  return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+period.title+'</h3><span>'+list.length+' hábitos</span></div><div class="habit-table-scroll"><div class="habit-table" style="--habit-days:'+dates.length+'"><div class="habit-table-head"><div class="habit-table-corner">HÁBITO</div>'+dateHeader+'</div>'+rows+'</div></div></section>';
+  return '<section class="habit-tracker-group"><div class="habit-tracker-group-head"><h3>'+period.title+'</h3><span>'+list.length+' hábitos</span></div><div class="habit-table-scroll"><div class="habit-table" style="--habit-days:'+dates.length+'"><div class="habit-table-head habit-table-row"><div class="habit-table-corner">HÁBITO</div><div class="habit-table-corner">PILAR</div>'+dateHeader+'</div>'+rows+'</div></div></section>';
  };
- const pillarSections=pillars.map(pillar=>{
-  const pillarHabits=habits.filter(h=>(h.pillarName||"Sem pilar")===pillar);
-  const periodSections=periods.map(period=>renderPeriod(pillarHabits.filter(h=>(h.period||"morning")===period.key),period)).join("");
-  return periodSections?'<section class="habit-pillar-section"><div class="habit-pillar-heading"><h2>'+esc(pillar)+'</h2><span>'+pillarHabits.length+' hábitos</span></div>'+periodSections+'</section>':"";
- }).join("");
- const unassigned=habits.filter(h=>!h.pillarName);
- const unassignedSections=periods.map(period=>renderPeriod(unassigned.filter(h=>(h.period||"morning")===period.key),period)).join("");
- const sections=pillarSections+(unassignedSections?'<section class="habit-pillar-section"><div class="habit-pillar-heading"><h2>Sem pilar</h2><span>'+unassigned.length+' hábitos</span></div>'+unassignedSections+'</section>':"");
+ const sections=periods.map(period=>renderPeriod(habits.filter(h=>(h.period||"morning")===period.key),period)).join("");
  const pct=totalTarget?Math.round(totalDone/totalTarget*100):0;
  document.getElementById("goalHabitSummary").innerHTML='<div class="habit-tracker-kpis"><div><span>Hábitos ativos</span><strong>'+habits.length+'</strong></div><div><span>Realizado</span><strong>'+totalDone+' <small>/ '+totalTarget+'</small></strong></div><div><span>Atingimento</span><strong>'+pct+'%</strong></div></div><div class="habit-tracker-legend"><span><i class="done"></i> Concluído</span><span><i></i> Pendente</span><span><i class="na"></i> Não previsto</span></div>';
  host.innerHTML=sections||'<div class="goal-habit-empty">Nenhum hábito cadastrado para este filtro. Cadastre hábitos no mapa de metas.</div>';

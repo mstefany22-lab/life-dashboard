@@ -733,6 +733,11 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 .study-empty{padding:16px;border:1px dashed #d8e1eb;border-radius:10px;text-align:center;color:#8290a0;font-size:12px}
 @media(max-width:850px){.study-layout{grid-template-columns:1fr}.study-wheel-area{width:min(100%,300px)}}
 @media(max-width:520px){.study-wheel-card,.study-topics-card,.study-history-card{padding:14px!important}.study-history-item{grid-template-columns:95px 1fr}.study-topic-form{flex-wrap:wrap}.study-topic-form button{white-space:nowrap}}
+
+/* Correção final de prioridade: card pendente precisa ficar vermelho mesmo após estilos-base */
+.daily-habit-grid .daily-habit-card:not(.is-done){background:#fff0ef!important;border-color:#e9b9b5!important}
+.daily-habit-grid .daily-habit-card.is-done{background:#eaf5ec!important;border-color:#a9d0b1!important}
+
 </style>
 </head>
 <body>

@@ -776,6 +776,30 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 @media(max-width:1100px){.week-agenda-grid{grid-template-columns:repeat(7,minmax(165px,1fr))}}
 @media(max-width:650px){.week-agenda-heading{align-items:flex-start;flex-direction:column}.week-agenda-grid{grid-template-columns:repeat(7,minmax(175px,1fr))}}
 
+
+/* Visão semanal dos hábitos em cartões compactos */
+.weekly-habit-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.weekly-habit-card{padding:12px;background:#fff;border:1px solid #e2e8ef;border-radius:12px;min-width:0}
+.weekly-habit-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.weekly-habit-card-title{display:flex;flex-direction:column;gap:3px;min-width:0}
+.weekly-habit-card-title strong{font-size:12px;color:#34465a;line-height:1.3}
+.weekly-habit-card-title small{font-size:10px;color:#8391a2}
+.weekly-habit-card-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.weekly-habit-card-actions>span{font-size:10px;font-weight:700;color:#65778b}
+.weekly-habit-card-actions .btn{padding:5px 8px;font-size:10px}
+.weekly-habit-progress{height:4px;background:#f3e5e3;border-radius:8px;overflow:hidden;margin-bottom:10px}
+.weekly-habit-progress span{display:block;height:100%;background:#57966a;border-radius:8px}
+.weekly-habit-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.weekly-habit-day{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 2px;border:1px solid #e9b9b5;border-radius:8px;background:#fff0ef;color:#a85a53}
+.weekly-habit-day span{font-size:9px;font-weight:650}
+.weekly-habit-day strong{font-size:12px}
+.weekly-habit-day i{display:flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;font-size:10px;font-style:normal;font-weight:800;background:#fff;color:#b76c64}
+.weekly-habit-day.is-done{background:#eaf5ec;border-color:#a9d0b1;color:#39774b}
+.weekly-habit-day.is-done i{background:#438b59;color:#fff}
+.weekly-habit-day.is-na{background:#f1f3f5;border-color:#e2e6eb;color:#a3acb7;cursor:not-allowed}
+.weekly-habit-day.is-na i{background:#e4e8ed;color:#a3acb7}
+@media(max-width:420px){.weekly-habit-cards{grid-template-columns:1fr}.weekly-habit-card{padding:10px}.weekly-habit-days{gap:3px}}
+
 </style>
 </head>
 <body>
@@ -2130,6 +2154,18 @@ function renderGoalHabitTracker2027(){
  const dateHeader=dates.map(d=>{const dt=new Date(d+"T12:00:00"),wd=weekday[(dt.getDay()+6)%7];return '<div class="habit-table-date '+(d===today?"today":"")+'"><span>'+wd+'</span><strong>'+dt.getDate()+'</strong></div>'}).join("");
  const renderPeriod=(list,period)=>{
   if(!list.length)return "";
+  if(weekly&&activeTab==="weekly"){
+   const cards=list.map(h=>{
+    const freq=h.frequency||"specific",target=goalHabitTarget2027(h,dates,month),done=dates.filter(d=>h.completions&&h.completions[d]).length,pct=target?Math.min(100,Math.round(done/target*100)):0;
+    totalTarget+=target;totalDone+=done;
+    const dayCells=dates.map(d=>{
+     const dt=new Date(d+"T12:00:00"),applicable=freq==="specific"?(h.days||[]).includes(dt.getDay()):freq==="weekly"?(h.weekdays||[]).length===0||(h.weekdays||[]).includes(dt.getDay()):true,checked=!!(h.completions&&h.completions[d]),dayName=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][dt.getDay()];
+     return '<button type="button" class="weekly-habit-day '+(checked?"is-done ":"")+(applicable?"is-pending":"is-na")+'" '+(!applicable?'disabled ':'')+'title="'+(applicable?(checked?"Concluído":"Pendente"):"Não previsto")+' · '+d+'" onclick="'+(applicable?'window.toggleGoalHabit2027(\''+h.id+'\',\''+d+'\','+(!checked)+')':'')+'"><span>'+dayName+'</span><strong>'+dt.getDate()+'</strong><i>'+(checked?"✓":"")+'</i></button>';
+    }).join("");
+    return '<article class="weekly-habit-card"><div class="weekly-habit-card-head"><div class="weekly-habit-card-title"><strong>'+esc(h.name)+'</strong><small>'+esc(h.pillarName||"Sem pilar")+'</small></div><div class="weekly-habit-card-actions"><span>'+done+'/'+target+'</span><button type="button" class="btn small" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button></div></div><div class="weekly-habit-progress"><span style="width:'+pct+'%"></span></div><div class="weekly-habit-days">'+dayCells+'</div></article>';
+   }).join("");
+   return '<section class="habit-tracker-group weekly-habit-group"><div class="habit-tracker-group-head"><h3>'+period.title+'</h3><span>'+list.length+' hábitos</span></div><div class="weekly-habit-cards">'+cards+'</div></section>';
+  }
   const rows=list.map(h=>{
    const freq=h.frequency||"specific",measureDates=(weekly&&freq==="monthly")?monthDates:dates;
    const target=goalHabitTarget2027(h,measureDates,month),done=measureDates.filter(d=>h.completions&&h.completions[d]).length;

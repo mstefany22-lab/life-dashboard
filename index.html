@@ -2182,8 +2182,9 @@ window.editGoalAction2027=(pi,ai)=>{
  const projectFields='<div class="field full" id="goalProjectFields" style="display:'+(kind==="project"?"grid":"none")+'"><label>Subtítulo (opcional)</label><input name="projectSubtitle" maxlength="100" value="'+esc(a.subtitle||"")+'" placeholder="Ex.: organizar e estruturar"></div>';
  const form='<form><div class="form-grid">'+
   '<div class="field full"><label>Nome do item</label><input name="text" required maxlength="100" value="'+esc(a.text||"")+'" placeholder="Descreva o hábito, ação ou projeto"></div>'+
-  '<div class="field full"><label>Tipo de atividade</label><select name="kind"><option value="habit" '+(kind==="habit"?"selected":"")+'>Hábito (Habit tracker)</option><option value="action" '+(kind==="action"?"selected":"")+'>Ação (Ações)</option><option value="project" '+(kind==="project"?"selected":"")+'>Projeto (Meus Projetos)</option></select><small class="muted">Você pode alterar o tipo mesmo que o item já tenha sido enviado para outra área.</small></div>'+
+  '<div class="field full"><label>Tipo de atividade</label><select name="kind"><option value="habit" '+(kind==="habit"?"selected":"")+'>Hábito (Habit tracker)</option><option value="action" '+(kind==="action"?"selected":"")+'>Ação (Ações)</option><option value="reminder" '+(kind==="reminder"?"selected":"")+'>Lembrete</option><option value="project" '+(kind==="project"?"selected":"")+'>Projeto (Meus Projetos)</option></select><small class="muted">Você pode alterar o tipo mesmo que o item já tenha sido enviado para outra área.</small></div>'+
   projectFields+
+  '<div class="field full" id="goalReminderFields" style="display:'+(kind==="reminder"?"grid":"none")+'"><div class="field"><label>Data do lembrete</label><input name="reminderDate" type="date" value="'+esc(a.reminderDate||"")+'"></div><div class="field"><label>Horário (opcional)</label><input name="reminderTime" type="time" value="'+esc(a.reminderTime||"")+'"></div><div class="field full"><label>Observação (opcional)</label><input name="reminderNote" maxlength="180" value="'+esc(a.reminderNote||"")+'" placeholder="Detalhe que ajude a lembrar"></div></div>'+
   '<div class="field full" id="goalHabitFrequencyField" style="display:'+(kind==="habit"?"block":"none")+'"><label>Frequência</label><select name="frequency"><option value="daily" '+(freq==="daily"?"selected":"")+'>Diária</option><option value="weekly" '+(freq==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(freq==="monthly"?"selected":"")+'>Mensal</option></select>'+
   '<label style="display:block;margin-top:10px">Período do dia <select name="period" style="max-width:220px"><option value="allday">Dia inteiro</option><option value="morning">Manhã</option><option value="afternoon">Tarde</option><option value="evening">Noite</option></select></label>'+
   '<div id="habitWeeklyDays" class="field full" style="display:'+(freq==="weekly"?"block":"none")+'"><label>Dias da semana (opcional)</label><div class="habit-weekday-options">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>'<label><input type="checkbox" name="weekdays" value="'+i+'" '+((a.weekdays||[]).includes(i)?"checked":"")+'> '+d+'</label>').join("")+'</div></div>'+
@@ -2216,8 +2217,11 @@ window.editGoalAction2027=(pi,ai)=>{
    let action=(data.standaloneActions||[]).find(x=>String(x.id)===String(a.convertedId));
    if(!action){action={id:a.convertedId};data.standaloneActions.push(action)}
    Object.assign(action,{name,priority:action.priority||"Média",description:action.description||"Criada a partir da meta: "+g.title,pillar:pi,status:action.status||"Próximas ações",goalId:g.id,notes:"Pilar: "+p.name});
+  }else if(newKind==="reminder"){
+   delete a.frequency;delete a.weekdays;delete a.monthDay;delete a.period;delete a.habitStart;delete a.habitEnd;delete a.plannedHours;delete a.targetCount;delete a.subtitle;
+   a.convertedId="";a.reminderDate=fd.get("reminderDate")||"";a.reminderTime=fd.get("reminderTime")||"";a.reminderNote=String(fd.get("reminderNote")||"").trim();
   }else{
-   delete a.frequency;delete a.weekdays;delete a.monthDay;delete a.period;delete a.habitStart;delete a.habitEnd;delete a.plannedHours;delete a.targetCount;
+   delete a.frequency;delete a.weekdays;delete a.monthDay;delete a.period;delete a.habitStart;delete a.habitEnd;delete a.plannedHours;delete a.targetCount;delete a.reminderDate;delete a.reminderTime;delete a.reminderNote;
    a.subtitle=String(fd.get("projectSubtitle")||a.subtitle||"").trim();
    a.convertedId=a.convertedId||crypto.randomUUID();
    let project=(data.projects||[]).find(x=>String(x.id)===String(a.convertedId));
@@ -2229,9 +2233,10 @@ window.editGoalAction2027=(pi,ai)=>{
  });
  const kindSelect=document.querySelector('#modalBody [name="kind"]');
  if(kindSelect)kindSelect.addEventListener("change",()=>{
-  const habitField=document.getElementById("goalHabitFrequencyField"),projectField=document.getElementById("goalProjectFields");
+  const habitField=document.getElementById("goalHabitFrequencyField"),projectField=document.getElementById("goalProjectFields"),reminderField=document.getElementById("goalReminderFields");
   if(habitField)habitField.style.display=kindSelect.value==="habit"?"block":"none";
   if(projectField)projectField.style.display=kindSelect.value==="project"?"grid":"none";
+  if(reminderField)reminderField.style.display=kindSelect.value==="reminder"?"grid":"none";
  });
  const frequency=document.querySelector('#modalBody [name="frequency"]');
  if(frequency)frequency.addEventListener("change",()=>{

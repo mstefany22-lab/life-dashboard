@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<title>Life Dashboard — V56</title>
+<title>Life Dashboard — V57</title>
 <style>
 :root{
  --bg:#F5F7FA;--surface:#FFFFFF;--surface2:#EAF0F6;--ink:#243247;--muted:#66758A;
@@ -842,7 +842,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 <section class="page" id="goals2027">
  <p class="intro">Transforme cada grande objetivo em pilares e pequenas ações. Cada mapa tem uma meta central e oito áreas ao redor, como um Sudoku.</p>
  <div class="goal-page-wrap">
-  <div class="goal-toolbar"><div><div class="eyebrow">Planejamento anual</div><h2 style="margin:4px 0 0;font-weight:500">Minhas 7 metas de 2027</h2></div><button class="btn primary" type="button" onclick="window.addGoal2027()">＋ Nova meta</button></div>
+  <div class="goal-toolbar"><div><div class="eyebrow">Planejamento anual</div><h2 style="margin:4px 0 0;font-weight:500">Minhas 7 metas de 2027</h2></div><div class="toolbar"><button class="btn" type="button" onclick="window.exportGoalsExcel2027()">⇩ Exportar Excel</button><button class="btn primary" type="button" onclick="window.addGoal2027()">＋ Nova meta</button></div></div>
   <div id="goalTabs" class="goal-switcher"></div>
 
   <div id="goalMapView">
@@ -1004,6 +1004,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 </div>
 
 <div class="modal" id="modal"><div class="modal-box"><div class="modal-head"><h2 id="modalTitle">Novo registro</h2><button class="close" id="modalClose">×</button></div><div id="modalBody"></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const SUPABASE_URL="https://ogcapvtyrufzmiljmdaa.supabase.co";
@@ -2082,6 +2083,66 @@ function renderGoalMaps(){
   board.appendChild(el);
  }
 }
+window.exportGoalsExcel2027=()=>{
+ ensureGoals2027();
+ if(!window.XLSX){alert("Não foi possível carregar o recurso de Excel. Verifique sua conexão com a internet e tente novamente.");return}
+ const goals=Array.isArray(data.goalMaps2027)?data.goalMaps2027:[];
+ if(!goals.length){alert("Não há metas cadastradas para exportar.");return}
+ const summary=[],pillarsRows=[],actionsRows=[];
+ goals.forEach((g,gi)=>{
+  normalizeGoalMap(g);
+  const all=(g.pillars||[]).flatMap((p,pi)=>(p.actions||[]).map((a,ai)=>({p,pi,a,ai})));
+  const filled=all.filter(x=>String(x.a?.text||"").trim());
+  const done=filled.filter(x=>!!x.a.done).length;
+  summary.push({
+   "Meta":g.title||("Meta "+(gi+1)),
+   "Descrição":g.subtitle||"",
+   "Pilares":(g.pillars||[]).map(p=>p.name||"").filter(Boolean).join(" | "),
+   "Itens definidos":filled.length,
+   "Itens concluídos":done,
+   "Progresso (%)":filled.length?Math.round(done/filled.length*100):0
+  });
+  (g.pillars||[]).forEach((p,pi)=>{
+   const items=(p.actions||[]).filter(a=>String(a?.text||"").trim());
+   pillarsRows.push({
+    "Meta":g.title||("Meta "+(gi+1)),
+    "Pilar":p.name||("Pilar "+(pi+1)),
+    "Itens definidos":items.length,
+    "Itens concluídos":items.filter(a=>!!a.done).length,
+    "Progresso (%)":items.length?Math.round(items.filter(a=>!!a.done).length/items.length*100):0
+   });
+   items.forEach(a=>{
+    const kind=a.kind||"action";
+    const destination=kind==="habit"?"Habit tracker":kind==="project"?"Meus Projetos":a.convertedId?"Ações":"";
+    let linkedStatus="";
+    if(kind==="project"&&a.convertedId){const pr=(data.projects||[]).find(x=>String(x.id)===String(a.convertedId));linkedStatus=pr?.status||""}
+    actionsRows.push({
+     "Meta":g.title||("Meta "+(gi+1)),
+     "Descrição da meta":g.subtitle||"",
+     "Pilar":p.name||("Pilar "+(pi+1)),
+     "Item":a.text||"",
+     "Tipo":kind==="habit"?"Hábito":kind==="project"?"Projeto":"Ação",
+     "Status":a.done?"Concluído":"Pendente",
+     "Destino":destination,
+     "Status do projeto vinculado":linkedStatus,
+     "Subtítulo":a.subtitle||""
+    });
+   });
+  });
+ });
+ const wb=XLSX.utils.book_new();
+ const wsSummary=XLSX.utils.json_to_sheet(summary);
+ const wsPillars=XLSX.utils.json_to_sheet(pillarsRows);
+ const wsActions=XLSX.utils.json_to_sheet(actionsRows.length?actionsRows:[{"Meta":"","Descrição da meta":"","Pilar":"","Item":"","Tipo":"","Status":"","Destino":"","Status do projeto vinculado":"","Subtítulo":""}]);
+ wsSummary["!cols"]=[{wch:34},{wch:54},{wch:70},{wch:16},{wch:18},{wch:15}];
+ wsPillars["!cols"]=[{wch:34},{wch:34},{wch:16},{wch:18},{wch:15}];
+ wsActions["!cols"]=[{wch:34},{wch:50},{wch:32},{wch:48},{wch:14},{wch:15},{wch:20},{wch:26},{wch:42}];
+ XLSX.utils.book_append_sheet(wb,wsSummary,"Resumo das metas");
+ XLSX.utils.book_append_sheet(wb,wsPillars,"Pilares");
+ XLSX.utils.book_append_sheet(wb,wsActions,"Ações e hábitos");
+ const stamp=new Date().toISOString().slice(0,10);
+ XLSX.writeFile(wb,"Metas_2027_"+stamp+".xlsx");
+};
 window.switchGoalView2027=view=>{goalView2027="map";document.getElementById("goalMapView").style.display="block"};
 window.selectGoal2027=i=>{selectedGoal2027=i;renderGoalMaps();if(goalView2027==="habits")renderGoalHabitTracker2027()};
 window.addGoal2027=()=>{

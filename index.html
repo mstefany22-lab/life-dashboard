@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<title>Life Dashboard — V58</title>
+<title>Life Dashboard — V59</title>
 <style>
 :root{
  --bg:#F5F7FA;--surface:#FFFFFF;--surface2:#EAF0F6;--ink:#243247;--muted:#66758A;
@@ -2072,7 +2072,7 @@ function renderGoalMaps(){
     else{
      const ai=cell<4?cell:cell-1,a=p.actions[ai]||{},kind=a.kind||"action";
      c.classList.add("goal-action");if(a.convertedId)c.classList.add("converted");if(!a.text)c.classList.add("empty");
-     const kindLabel=kind==="habit"?"Hábito":kind==="project"?"Projeto":a.convertedId?"Ação criada":"Ação";
+     const kindLabel=kind==="habit"?"Hábito":kind==="project"?"Projeto":kind==="reminder"?"Lembrete":a.convertedId?"Ação criada":"Ação";
      c.innerHTML='<span class="cell-index">'+(ai+1)+'</span><span class="cell-kind">'+kindLabel+'</span><span class="cell-text">'+(a.done?"✓ ":"")+esc(a.text||"＋ Adicionar")+'</span>'+(kind==="project"&&a.subtitle?'<span class="cell-subtitle">'+esc(a.subtitle)+'</span>':"");
      c.style.background=a.done?"#e1eee5":"";
      c.onclick=()=>window.editGoalAction2027(pIndex,ai);
@@ -2121,7 +2121,7 @@ window.exportGoalsExcel2027=()=>{
      "Descrição da meta":g.subtitle||"",
      "Pilar":p.name||("Pilar "+(pi+1)),
      "Item":a.text||"",
-     "Tipo":kind==="habit"?"Hábito":kind==="project"?"Projeto":"Ação",
+     "Tipo":kind==="habit"?"Hábito":kind==="project"?"Projeto":kind==="reminder"?"Lembrete":"Ação",
      "Status":a.done?"Concluído":"Pendente",
      "Destino":destination,
      "Status do projeto vinculado":linkedStatus,

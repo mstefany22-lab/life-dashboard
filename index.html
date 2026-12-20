@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<title>Life Dashboard — V57</title>
+<title>Life Dashboard — V58</title>
 <style>
 :root{
  --bg:#F5F7FA;--surface:#FFFFFF;--surface2:#EAF0F6;--ink:#243247;--muted:#66758A;
@@ -2153,37 +2153,95 @@ window.editGoalTitle2027=()=>{const g=data.goalMaps2027[selectedGoal2027];if(!g)
 window.deleteGoal2027=()=>{if(!confirm("Excluir esta meta e todos os seus pilares e ações?"))return;const g=data.goalMaps2027[selectedGoal2027];const linked=new Set((g.pillars||[]).flatMap(p=>(p.actions||[]).map(a=>a&&a.convertedId).filter(Boolean)));data.goalHabits2027=data.goalHabits2027.filter(h=>!linked.has(h.id));data.goalMaps2027.splice(selectedGoal2027,1);selectedGoal2027=Math.max(0,selectedGoal2027-1);document.getElementById("modal").classList.remove("open");save();renderGoalMaps()};
 window.editGoalPillar2027=i=>{const p=data.goalMaps2027[selectedGoal2027].pillars[i];openModal("Nome do pilar",'<form><div class="field"><label>Pilar</label><input name="name" required maxlength="50" value="'+esc(p.name||"")+'"></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Salvar pilar</button></div></form>',fd=>{p.name=String(fd.get("name")||"").trim();save();renderGoalMaps()})};
 
+function removeGoalLinkedItem2027(a){
+ if(!a||!a.convertedId)return;
+ const id=String(a.convertedId),kind=a.kind||"action";
+ if(kind==="habit"){
+  const h=(data.goalHabits2027||[]).find(x=>String(x.id)===id);
+  if(h)h.archived=true; // preserva o histórico de hábitos
+ }else if(kind==="project"){
+  data.projects=(data.projects||[]).filter(x=>String(x.id)!==id);
+ }else{
+  data.standaloneActions=(data.standaloneActions||[]).filter(x=>String(x.id)!==id);
+ }
+ a.convertedId=null;
+}
+window.deleteGoalAction2027=(pi,ai)=>{
+ const g=data.goalMaps2027?.[selectedGoal2027],p=g?.pillars?.[pi],a=p?.actions?.[ai];
+ if(!g||!p||!a)return;
+ if(!confirm('Excluir o item "'+(a.text||"sem título")+'" deste pilar?'+(a.convertedId?' O vínculo correspondente também será removido; o histórico de hábitos será preservado.':"")))return;
+ removeGoalLinkedItem2027(a);
+ p.actions[ai]={text:"",kind:"action",done:false};
+ save();renderGoalMaps();renderPlan();renderGoalHabitTracker2027();
+};
 window.editGoalAction2027=(pi,ai)=>{
- const g=data.goalMaps2027[selectedGoal2027],p=g.pillars[pi],a=p.actions[ai]||{},kind=a.kind||"action",linked=!!a.convertedId;
- const freq=a.frequency||"weekly",target=a.targetCount||1,period=(()=>{const h=data.goalHabits2027.find(x=>x.id===a.convertedId);return h?.period||"morning"})();
- const linkedProject=kind==="project"&&linked?(data.projects||[]).find(x=>String(x.id)===String(a.convertedId)):null;
-  const linkedText=linked?'<p class="small muted">Este item já foi enviado para '+(kind==="habit"?"Habit tracker":kind==="project"?"Meus Projetos":"Ações")+'.</p>':'';
-  const projectFields=kind==="project"?'<div class="field full"><label>Subtítulo (opcional)</label><input name="projectSubtitle" maxlength="100" value="'+esc(a.subtitle||"")+'" placeholder="Ex.: organizar, planejar e estruturar meus estudos"></div><div class="field full"><label>Descrição do projeto</label><textarea name="projectDescription">'+esc(linkedProject?.description||"")+'</textarea></div><div class="field"><label>Prioridade</label><select name="projectPriority">'+["Alta","Média","Baixa"].map(x=>'<option '+((linkedProject?.priority||"Média")===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field"><label>Status</label><select name="projectStatus">'+["Não iniciado","Em andamento","Concluído","Cancelado"].map(x=>'<option '+((linkedProject?.status||"Não iniciado")===x?"selected":"")+'>'+x+'</option>').join("")+'</select></div><div class="field full"><label>Observações</label><textarea name="projectNotes">'+esc(linkedProject?.notes||"")+'</textarea></div>':"";
-
- const form='<form><div class="form-grid"><div class="field full"><label>Nome do item</label><input name="text" required maxlength="100" value="'+esc(a.text||"")+'" placeholder="Descreva o hábito, ação ou projeto"></div><div class="field full"><label>O que este item será?</label><select name="kind"><option value="habit" '+(kind==="habit"?"selected":"")+' '+(linked&&kind!=="habit"?"disabled":"")+'>Hábito (Habit tracker)</option><option value="action" '+(kind==="action"?"selected":"")+' '+(linked&&kind!=="action"?"disabled":"")+'>Ação (Ações)</option><option value="project" '+(kind==="project"?"selected":"")+' '+(linked&&kind!=="project"?"disabled":"")+'>Projeto (Meus Projetos)</option></select></div>'+projectFields+'<div class="field full" id="goalHabitFrequencyField" style="display:'+(kind==="habit"?"block":"none")+'"><label>Frequência</label><select name="frequency"><option value="daily" '+(freq==="daily"?"selected":"")+'>Diária</option><option value="weekly" '+(freq==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(freq==="monthly"?"selected":"")+'>Mensal</option></select><label style="display:block;margin-top:10px">Período do dia <select name="period" style="max-width:220px"><option value="allday" '+(period==="allday"?"selected":"")+'>Dia inteiro</option><option value="morning" '+(period==="morning"?"selected":"")+'>Manhã</option><option value="afternoon" '+(period==="afternoon"?"selected":"")+'>Tarde</option><option value="evening" '+(period==="evening"?"selected":"")+'>Noite</option></select></label><div id="habitWeeklyDays" class="field full" style="display:'+(freq==="weekly"?"block":"none")+'"><label>Dias da semana (opcional)</label><div class="habit-weekday-options">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>'<label><input type="checkbox" name="weekdays" value="'+i+'" '+((a.weekdays||[]).includes(i)?"checked":"")+'> '+d+'</label>').join("")+'</div></div><div id="habitMonthDay" class="field full" style="display:'+(freq==="monthly"?"block":"none")+'"><label>Dia do mês (opcional)</label><input name="monthDay" type="number" min="1" max="31" value="'+(a.monthDay||"")+'" placeholder="Ex.: 10"></div><div class="field"><label>Horário de início</label><input name="habitStart" type="time" value="'+(a.habitStart||"")+'"></div><div class="field"><label>Horário de fim</label><input name="habitEnd" type="time" value="'+(a.habitEnd||"")+'"></div><div class="field"><label>Horas planejadas</label><input name="plannedHours" type="number" min="0" max="24" step="0.25" value="'+(a.plannedHours??"")+'" placeholder="Ex.: 1,5"></div><label style="display:block;margin-top:10px">Meta de realizações <input name="targetCount" type="number" min="1" max="31" value="'+target+'" style="max-width:100px"></label><p class="small muted">Ex.: 1 vez por semana, 3 vezes por semana ou 2 vezes por mês. Não precisa definir dias fixos.</p></div></div>'+linkedText+'<div class="toolbar" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px">'+(kind==="project"&&linked?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" id="goalEditLinkedProject">Editar projeto</button><button type="button" class="btn danger" id="goalDeleteLinkedProject">Excluir projeto</button></div>':'<span></span>')+'<button class="btn primary">Salvar alterações</button></div></form>';
- openModal("Item do pilar",form,fd=>{
-  const name=String(fd.get("text")||"").trim(),selectedKind=fd.get("kind");if(!name)return;
-  a.text=name;a.kind=selectedKind;a.done=false;if(selectedKind==="project")a.subtitle=String(fd.get("projectSubtitle")||"").trim();else delete a.subtitle;
-  if(selectedKind==="habit"){
+ const g=data.goalMaps2027?.[selectedGoal2027],p=g?.pillars?.[pi],a=p?.actions?.[ai]||{};
+ if(!g||!p)return;
+ const kind=a.kind||"action",freq=a.frequency||"weekly",target=a.targetCount||1;
+ const linkedProject=kind==="project"&&a.convertedId?(data.projects||[]).find(x=>String(x.id)===String(a.convertedId)):null;
+ const projectFields='<div class="field full" id="goalProjectFields" style="display:'+(kind==="project"?"grid":"none")+'"><label>Subtítulo (opcional)</label><input name="projectSubtitle" maxlength="100" value="'+esc(a.subtitle||"")+'" placeholder="Ex.: organizar e estruturar"></div>';
+ const form='<form><div class="form-grid">'+
+  '<div class="field full"><label>Nome do item</label><input name="text" required maxlength="100" value="'+esc(a.text||"")+'" placeholder="Descreva o hábito, ação ou projeto"></div>'+
+  '<div class="field full"><label>Tipo de atividade</label><select name="kind"><option value="habit" '+(kind==="habit"?"selected":"")+'>Hábito (Habit tracker)</option><option value="action" '+(kind==="action"?"selected":"")+'>Ação (Ações)</option><option value="project" '+(kind==="project"?"selected":"")+'>Projeto (Meus Projetos)</option></select><small class="muted">Você pode alterar o tipo mesmo que o item já tenha sido enviado para outra área.</small></div>'+
+  projectFields+
+  '<div class="field full" id="goalHabitFrequencyField" style="display:'+(kind==="habit"?"block":"none")+'"><label>Frequência</label><select name="frequency"><option value="daily" '+(freq==="daily"?"selected":"")+'>Diária</option><option value="weekly" '+(freq==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(freq==="monthly"?"selected":"")+'>Mensal</option></select>'+
+  '<label style="display:block;margin-top:10px">Período do dia <select name="period" style="max-width:220px"><option value="allday">Dia inteiro</option><option value="morning">Manhã</option><option value="afternoon">Tarde</option><option value="evening">Noite</option></select></label>'+
+  '<div id="habitWeeklyDays" class="field full" style="display:'+(freq==="weekly"?"block":"none")+'"><label>Dias da semana (opcional)</label><div class="habit-weekday-options">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>'<label><input type="checkbox" name="weekdays" value="'+i+'" '+((a.weekdays||[]).includes(i)?"checked":"")+'> '+d+'</label>').join("")+'</div></div>'+
+  '<div id="habitMonthDay" class="field full" style="display:'+(freq==="monthly"?"block":"none")+'"><label>Dia do mês (opcional)</label><input name="monthDay" type="number" min="1" max="31" value="'+(a.monthDay||"")+'" placeholder="Ex.: 10"></div>'+
+  '<div class="field"><label>Horário de início</label><input name="habitStart" type="time" value="'+esc(a.habitStart||"")+'"></div><div class="field"><label>Horário de fim</label><input name="habitEnd" type="time" value="'+esc(a.habitEnd||"")+'"></div>'+
+  '<div class="field"><label>Horas planejadas</label><input name="plannedHours" type="number" min="0" max="24" step="0.25" value="'+(a.plannedHours??"")+'" placeholder="Ex.: 1,5"></div>'+
+  '<div class="field"><label>Meta de realizações</label><input name="targetCount" type="number" min="1" max="31" value="'+target+'"></div><p class="small muted">Ex.: 1 vez por semana, 3 vezes por semana ou 2 vezes por mês.</p></div>'+
+  (linkedProject?'<div class="field full"><small class="muted">Projeto vinculado: '+esc(linkedProject.name||"")+' · '+esc(linkedProject.status||"Não iniciado")+'</small></div>':"")+
+  '</div><div class="toolbar" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn" id="goalDeleteItem2027" style="color:#a33">Excluir item</button><button class="btn primary">Salvar alterações</button></div></form>';
+ openModal("Editar item do pilar",form,fd=>{
+  const name=String(fd.get("text")||"").trim(),newKind=fd.get("kind");
+  if(!name||!newKind)return;
+  const oldKind=a.kind||"action",oldId=a.convertedId;
+  // Ao trocar o tipo, encerra o vínculo anterior antes de criar o novo.
+  if(oldId&&oldKind!==newKind)removeGoalLinkedItem2027(a);
+  a.text=name;a.kind=newKind;
+  if(newKind==="habit"){
    const frequency=fd.get("frequency")||"weekly",targetCount=Math.max(1,Math.min(31,Number(fd.get("targetCount"))||1));
-   a.frequency=frequency;a.targetCount=targetCount;a.weekdays=fd.getAll("weekdays").map(Number);a.monthDay=fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null;a.convertedId=a.convertedId||crypto.randomUUID();
-   const existingHabit=data.goalHabits2027.find(h=>h.id===a.convertedId);
-   if(!existingHabit)data.goalHabits2027.push({id:a.convertedId,name,goalId:g.id,goalTitle:g.title,pillarIndex:pi,pillarName:p.name,frequency,targetCount,weekdays:fd.getAll("weekdays").map(Number),monthDay:fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null,period:fd.get("period")||"morning",habitStart:fd.get("habitStart")||"",habitEnd:fd.get("habitEnd")||"",plannedHours:fd.get("plannedHours")?Math.max(0,Math.min(24,Number(String(fd.get("plannedHours")).replace(",",".")))):0,completions:{}});
-   else{existingHabit.name=name;existingHabit.goalId=g.id;existingHabit.goalTitle=g.title;existingHabit.pillarIndex=pi;existingHabit.pillarName=p.name;existingHabit.frequency=frequency;existingHabit.targetCount=targetCount;existingHabit.weekdays=fd.getAll("weekdays").map(Number);existingHabit.monthDay=fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null;existingHabit.period=fd.get("period")||"morning";existingHabit.habitStart=fd.get("habitStart")||"";existingHabit.habitEnd=fd.get("habitEnd")||"";existingHabit.plannedHours=fd.get("plannedHours")?Math.max(0,Math.min(24,Number(String(fd.get("plannedHours")).replace(",",".")))):0;existingHabit.archived=false}
-  }else if(selectedKind==="action"){
+   a.frequency=frequency;a.targetCount=targetCount;a.weekdays=fd.getAll("weekdays").map(Number);
+   a.monthDay=fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null;
+   a.period=fd.get("period")||"morning";a.habitStart=fd.get("habitStart")||"";a.habitEnd=fd.get("habitEnd")||"";
+   a.plannedHours=fd.get("plannedHours")?Math.max(0,Math.min(24,Number(String(fd.get("plannedHours")).replace(",",".")))):0;
    a.convertedId=a.convertedId||crypto.randomUUID();
-   if(!data.standaloneActions.some(x=>x.id===a.convertedId))data.standaloneActions.push({id:a.convertedId,name,priority:"Média",description:"Criada a partir da meta: "+g.title,plannedDate:"",startTime:"",endTime:"",plannedHours:0,estimate:0,actual:0,pillar:pi,status:"Próximas ações",notes:"Pilar: "+p.name,goalId:g.id});
+   let h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(a.convertedId));
+   if(!h){h={id:a.convertedId,completions:{}};data.goalHabits2027.push(h)}
+   Object.assign(h,{name,goalId:g.id,goalTitle:g.title,pillarIndex:pi,pillarName:p.name,frequency,targetCount,weekdays:a.weekdays,monthDay:a.monthDay,period:a.period,habitStart:a.habitStart,habitEnd:a.habitEnd,plannedHours:a.plannedHours,archived:false});
+  }else if(newKind==="action"){
+   delete a.frequency;delete a.weekdays;delete a.monthDay;delete a.period;delete a.habitStart;delete a.habitEnd;delete a.plannedHours;delete a.targetCount;delete a.subtitle;
+   a.convertedId=a.convertedId||crypto.randomUUID();
+   let action=(data.standaloneActions||[]).find(x=>String(x.id)===String(a.convertedId));
+   if(!action){action={id:a.convertedId};data.standaloneActions.push(action)}
+   Object.assign(action,{name,priority:action.priority||"Média",description:action.description||"Criada a partir da meta: "+g.title,pillar:pi,status:action.status||"Próximas ações",goalId:g.id,notes:"Pilar: "+p.name});
   }else{
+   delete a.frequency;delete a.weekdays;delete a.monthDay;delete a.period;delete a.habitStart;delete a.habitEnd;delete a.plannedHours;delete a.targetCount;
+   a.subtitle=String(fd.get("projectSubtitle")||a.subtitle||"").trim();
    a.convertedId=a.convertedId||crypto.randomUUID();
-   const linkedProject=data.projects.find(x=>String(x.id)===String(a.convertedId));
-   if(!linkedProject)data.projects.push({id:a.convertedId,name,pillar:pi,description:"Projeto originado da meta: "+g.title,priority:"Média",status:"Não iniciado",notes:"Pilar: "+p.name,goalId:g.id,actions:[]});
-   else{linkedProject.name=name;linkedProject.pillar=pi;linkedProject.goalId=g.id;linkedProject.description=String(fd.get("projectDescription")||"");linkedProject.priority=fd.get("projectPriority")||"Média";linkedProject.status=fd.get("projectStatus")||"Não iniciado";linkedProject.notes=String(fd.get("projectNotes")||"")}
+   let project=(data.projects||[]).find(x=>String(x.id)===String(a.convertedId));
+   if(!project){project={id:a.convertedId,actions:[]};data.projects.push(project)}
+   Object.assign(project,{name,pillar:pi,description:project.description||"Projeto originado da meta: "+g.title,priority:project.priority||"Média",status:project.status||"Não iniciado",notes:project.notes||"Pilar: "+p.name,goalId:g.id});
   }
-  p.actions[ai]=a;save();renderGoalMaps();renderPlan();
+  a.done=!!a.done;
+  save();renderGoalMaps();renderPlan();renderGoalHabitTracker2027();
  });
- const habitFrequency=document.querySelector('#modalBody [name="frequency"]');if(habitFrequency)habitFrequency.addEventListener("change",()=>{const weekly=document.getElementById("habitWeeklyDays"),monthly=document.getElementById("habitMonthDay");if(weekly)weekly.style.display=habitFrequency.value==="weekly"?"block":"none";if(monthly)monthly.style.display=habitFrequency.value==="monthly"?"block":"none"}); const editLinked=document.getElementById("goalEditLinkedProject");if(editLinked)editLinked.addEventListener("click",()=>{const project=(data.projects||[]).find(x=>String(x.id)===String(a.convertedId));if(!project){alert("Não localizei o projeto vinculado. Ele pode ter sido excluído.");return}document.getElementById("modal").classList.remove("open");projectForm(project)});
- const deleteLinked=document.getElementById("goalDeleteLinkedProject");if(deleteLinked)deleteLinked.addEventListener("click",()=>{if(!linkedProject){alert("Não localizei o projeto vinculado.");return}window.deleteProject(linkedProject.id)});
- const kindSelect=document.querySelector('#modalBody [name="kind"]');if(kindSelect)kindSelect.addEventListener("change",()=>{const field=document.getElementById("goalHabitFrequencyField");if(field)field.style.display=kindSelect.value==="habit"?"block":"none"});
+ const kindSelect=document.querySelector('#modalBody [name="kind"]');
+ if(kindSelect)kindSelect.addEventListener("change",()=>{
+  const habitField=document.getElementById("goalHabitFrequencyField"),projectField=document.getElementById("goalProjectFields");
+  if(habitField)habitField.style.display=kindSelect.value==="habit"?"block":"none";
+  if(projectField)projectField.style.display=kindSelect.value==="project"?"grid":"none";
+ });
+ const frequency=document.querySelector('#modalBody [name="frequency"]');
+ if(frequency)frequency.addEventListener("change",()=>{
+  const weekly=document.getElementById("habitWeeklyDays"),monthly=document.getElementById("habitMonthDay");
+  if(weekly)weekly.style.display=frequency.value==="weekly"?"block":"none";
+  if(monthly)monthly.style.display=frequency.value==="monthly"?"block":"none";
+ });
+ const periodSelect=document.querySelector('#modalBody [name="period"]');if(periodSelect)periodSelect.value=a.period||"morning";
+ const deleteButton=document.getElementById("goalDeleteItem2027");
+ if(deleteButton)deleteButton.addEventListener("click",()=>window.deleteGoalAction2027(pi,ai));
 };
 function goalDateISO2027(d){return dateISO(d)}
 function goalMonthDates2027(month){const [y,m]=month.split("-").map(Number),first=new Date(y,m-1,1),last=new Date(y,m,0),start=new Date(first);start.setDate(1-((first.getDay()+6)%7));const dates=[];for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);dates.push({date:goalDateISO2027(d),day:d.getDate(),inside:d.getMonth()===m-1})}return dates}

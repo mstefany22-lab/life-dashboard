@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<title>Life Dashboard — V64</title>
+<title>Life Dashboard — V65</title>
 <style>
 :root{
  --bg:#F5F7FA;--surface:#FFFFFF;--surface2:#EAF0F6;--ink:#243247;--muted:#66758A;
@@ -809,7 +809,6 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
   <div class="brand"><h1>LIFE DASHBOARD</h1><small>PERSONAL MANAGEMENT SYSTEM</small></div>
   <nav class="nav" id="nav">
  <button class="active" data-page="day"><span class="ico">◷</span><span>Meu dia</span></button>
- <button data-page="habits"><span class="ico">✓</span><span>Meus Hábitos</span></button>
  <button data-page="studies"><span class="ico">✎</span><span>Estudos</span></button>
   <button data-page="myWeek"><span class="ico">▦</span><span>Minha semana</span></button>
  <button data-page="meusProjetos"><span class="ico">◎</span><span>Meus Projetos</span></button>
@@ -858,10 +857,7 @@ input,select,textarea{background:#FFFFFF;border-radius:8px}
 
 </section>
 
-<section class="page" id="habits">
- <div class="section-head"><div><h2>Meus Hábitos</h2><p class="sub">Acompanhe suas metas de frequência, registre suas conquistas e visualize sua constância no mês ou na semana.</p></div></div>
-   <div id="goalHabitView" style="display:block"><div class="card" style="padding:16px"><div class="goal-toolbar"><div><h2 style="margin:0;font-weight:500">Habit tracker</h2><p class="small muted" style="margin:4px 0 0">Compare a frequência planejada com a realizada.</p></div></div><div class="goal-habit-controls"><label class="small">Visualização <select id="goalHabitViewMode"><option value="month">Mês</option><option value="week">Semana</option></select></label><label class="small">Mês <input id="goalHabitMonth" type="month"></label><label class="small" id="goalHabitWeekWrap" style="display:none">Semana <select id="goalHabitWeekSelect"></select></label><label class="small">Pilar <select id="goalHabitPillarFilter"><option value="">Todos os pilares</option></select></label><span class="habit-tracker-inline-hint">Marque os hábitos diários nos blocos abaixo.</span></div><div id="goalHabitSummary"></div><div id="goalHabitList" class="goal-habit-list"></div></div></div>
-</section>
+
 
 
 
@@ -1253,9 +1249,7 @@ function renderDayGoalHabits(day){
 }
 window.completeGoalHabitFromDay2027=(id,day)=>{
  const h=data.goalHabits2027.find(x=>x.id===id);if(!h)return;
- h.completions=h.completions||{};
- if(h.completions[day])return;
- h.completions[day]=true;save();
+ window.setGoalHabitCompletion2027(h,day,true);
  renderDayGoalHabits(document.getElementById("dayDate").value||today);
  if(typeof renderGoalHabitTracker2027==="function")renderGoalHabitTracker2027();
 };
@@ -1345,8 +1339,7 @@ window.setHabitGroupDone=(groupId,date,checked)=>{
  const prefix=String(groupId).slice("habit-group-".length),split=prefix.indexOf("::");
  const period=prefix.slice(0,split),groupName=prefix.slice(split+2);
  (data.goalHabits2027||[]).filter(h=>!h.archived&&(h.frequency||"specific")==="daily"&&(h.period||"morning")===period&&(String(h.groupName||"").trim()||"Outros hábitos")===groupName).forEach(h=>{
-  h.completions=h.completions||{};
-  if(checked)h.completions[date]=true;else delete h.completions[date];
+  window.setGoalHabitCompletion2027(h,date,checked);
  });
  save();renderDay();if(typeof renderGoalHabitTracker2027==="function")renderGoalHabitTracker2027();
 };
@@ -1364,7 +1357,7 @@ window.setFixedDone=(kind,id,date,checked)=>{
  }else if(kind==="exercise"){
   const a=(data.exerciseActivities||[]).find(x=>String(x.id)===String(id));if(a){a.completedDates=Array.isArray(a.completedDates)?a.completedDates:[];a.completedDates=a.completedDates.filter(x=>x!==date);if(checked)a.completedDates.push(date)}
  }else if(kind==="habit"){
-  const h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(id));if(h){h.completions=h.completions||{};if(checked)h.completions[date]=true;else delete h.completions[date]}
+  const h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(id));if(h){window.setGoalHabitCompletion2027(h,date,checked)}
  }
  save();renderDay();if(typeof renderGoalHabitTracker2027==="function")renderGoalHabitTracker2027();
 };
@@ -2224,7 +2217,7 @@ window.editGoalAction2027=(pi,ai)=>{
   '<div id="habitMonthDay" class="field full" style="display:'+(freq==="monthly"?"block":"none")+'"><label>Dia do mês (opcional)</label><input name="monthDay" type="number" min="1" max="31" value="'+(a.monthDay||"")+'" placeholder="Ex.: 10"></div>'+
   '<div class="field"><label>Horário de início</label><input name="habitStart" type="time" value="'+esc(a.habitStart||"")+'"></div><div class="field"><label>Horário de fim</label><input name="habitEnd" type="time" value="'+esc(a.habitEnd||"")+'"></div>'+
   '<div class="field"><label>Horas planejadas</label><input name="plannedHours" type="number" min="0" max="24" step="0.25" value="'+(a.plannedHours??"")+'" placeholder="Ex.: 1,5"></div>'+
-  '<div class="field"><label>Meta de realizações</label><input name="targetCount" type="number" min="1" max="31" value="'+target+'"></div><p class="small muted">Ex.: 1 vez por semana, 3 vezes por semana ou 2 vezes por mês.</p></div>'+
+  '<div class="field"><label>Meta de realizações</label><input name="targetCount" type="number" min="1" max="31" value="'+target+'"></div><div class="field full"><label>Checklist vinculado</label><select name="habitChecklist"><option value="">Nenhum checklist</option>'+data.checklists.map(c=>'<option value="'+esc(c.id)+'" '+(String(a.checklist||"")===String(c.id)?"selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select><small class="muted">Escolha em qual checklist este hábito deverá aparecer.</small></div><p class="small muted">Ex.: 1 vez por semana, 3 vezes por semana ou 2 vezes por mês.</p></div>'+
   (linkedProject?'<div class="field full"><small class="muted">Projeto vinculado: '+esc(linkedProject.name||"")+' · '+esc(linkedProject.status||"Não iniciado")+'</small></div>':"")+
   '</div><div class="toolbar" style="justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn" id="goalDeleteItem2027" style="color:#a33">Excluir item</button><button class="btn primary">Salvar alterações</button></div></form>';
  openModal("Editar item do pilar",form,fd=>{
@@ -2243,7 +2236,7 @@ window.editGoalAction2027=(pi,ai)=>{
    a.convertedId=a.convertedId||crypto.randomUUID();
    let h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(a.convertedId));
    if(!h){h={id:a.convertedId,completions:{}};data.goalHabits2027.push(h)}
-   Object.assign(h,{name,goalId:g.id,goalTitle:g.title,pillarIndex:pi,pillarName:p.name,frequency,targetCount,weekdays:a.weekdays,monthDay:a.monthDay,period:a.period,habitStart:a.habitStart,habitEnd:a.habitEnd,plannedHours:a.plannedHours,archived:false});
+   Object.assign(h,{name,goalId:g.id,goalTitle:g.title,pillarIndex:pi,pillarName:p.name,frequency,targetCount,weekdays:a.weekdays,monthDay:a.monthDay,period:a.period,habitStart:a.habitStart,habitEnd:a.habitEnd,plannedHours:a.plannedHours,checklist:fd.get("habitChecklist")||"",archived:false});
   }else if(newKind==="action"){
    delete a.frequency;delete a.weekdays;delete a.monthDay;delete a.period;delete a.habitStart;delete a.habitEnd;delete a.plannedHours;delete a.targetCount;delete a.subtitle;
    a.convertedId=a.convertedId||crypto.randomUUID();
@@ -2382,9 +2375,25 @@ function renderGoalHabitTracker2027(){
 }
 window.goalHabitTab2027=window.goalHabitTab2027||"daily";
 window.setGoalHabitTab2027=tab=>{window.goalHabitTab2027=tab;renderGoalHabitTracker2027()};
-window.toggleGoalHabit2027=(id,date,checked)=>{const h=data.goalHabits2027.find(x=>x.id===id);if(!h)return;h.completions=h.completions||{};if(checked)h.completions[date]=true;else delete h.completions[date];save();renderGoalHabitTracker2027()};
-window.editGoalHabit2027=id=>{const h=data.goalHabits2027.find(x=>String(x.id)===String(id));if(!h)return;const form='<form><div class="form-grid"><div class="field full"><label>Nome do hábito</label><input name="name" required maxlength="100" value="'+esc(h.name||"")+'"></div><div class="field full"><label>Agrupamento / rotina (opcional)</label><input name="groupName" maxlength="60" value="'+esc(h.groupName||"")+'" placeholder="Ex.: Rotina matinal, Antes de dormir..."><small class="muted">Hábitos com o mesmo nome serão exibidos juntos como um checklist.</small></div><div class="field"><label>Período</label><select name="period"><option value="allday" '+(h.period==="allday"?"selected":"")+'>Dia inteiro</option><option value="morning" '+((h.period||"morning")==="morning"?"selected":"")+'>Manhã</option><option value="afternoon" '+(h.period==="afternoon"?"selected":"")+'>Tarde</option><option value="evening" '+(h.period==="evening"?"selected":"")+'>Noite</option></select></div><div class="field"><label>Frequência</label><select name="frequency"><option value="daily" '+((h.frequency||"weekly")==="daily"?"selected":"")+'>Diária</option><option value="weekly" '+((h.frequency||"weekly")==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(h.frequency==="monthly"?"selected":"")+'>Mensal</option></select></div><div class="field"><label>Meta de realizações</label><input name="targetCount" type="number" min="1" max="31" value="'+(Number(h.targetCount)||1)+'"></div><div class="field full"><label>Dias da semana (para frequência semanal)</label><div class="habit-weekday-options">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>'<label><input type="checkbox" name="weekdays" value="'+i+'" '+((h.weekdays||[]).includes(i)?"checked":"")+'> '+d+'</label>').join("")+'</div></div><div class="field"><label>Dia do mês (para frequência mensal)</label><input name="monthDay" type="number" min="1" max="31" value="'+(h.monthDay||"")+'" placeholder="Ex.: 10"></div><div class="field"><label>Início da vigência</label><input name="habitStartDate" type="date" value="'+esc(h.habitStartDate||"")+'"></div><div class="field"><label>Fim da vigência (opcional)</label><input name="habitEndDate" type="date" value="'+esc(h.habitEndDate||"")+'"></div><div class="field"><label>Horário de início</label><input name="habitStart" type="time" value="'+esc(h.habitStart||"")+'"></div><div class="field"><label>Horário de fim</label><input name="habitEnd" type="time" value="'+esc(h.habitEnd||"")+'"></div><div class="field"><label>Horas planejadas</label><input name="plannedHours" type="number" min="0" max="24" step="0.25" value="'+(h.plannedHours??"")+'" placeholder="Ex.: 1,5"></div><div class="field full"><label>Checklist do hábito (opcional)</label><select name="checklist"><option value="">Nenhum checklist</option>'+data.checklists.map(c=>'<option value="'+esc(c.id)+'" '+(String(h.checklist||"")===String(c.id)?"selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select><small class="muted">O checklist poderá ser preenchido em cada ocorrência no Meu Dia.</small></div></div><div class="toolbar" style="justify-content:flex-end;margin-top:16px"><button class="btn primary">Salvar alterações</button></div></form>';openModal("Editar hábito",form,fd=>{h.name=String(fd.get("name")||"").trim();h.groupName=String(fd.get("groupName")||"").trim();h.period=fd.get("period")||"morning";h.frequency=fd.get("frequency")||"weekly";h.targetCount=Math.max(1,Math.min(31,Number(fd.get("targetCount"))||1));h.weekdays=fd.getAll("weekdays").map(Number);h.monthDay=fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null;h.habitStartDate=fd.get("habitStartDate")||"";h.habitEndDate=fd.get("habitEndDate")||"";h.habitStart=fd.get("habitStart")||"";h.habitEnd=fd.get("habitEnd")||"";h.plannedHours=fd.get("plannedHours")?Math.max(0,Math.min(24,Number(String(fd.get("plannedHours")).replace(",",".")))):0;h.checklist=fd.get("checklist")||"";const g=data.goalMaps2027.find(x=>x.id===h.goalId),a=g?.pillars?.[h.pillarIndex]?.actions?.find(x=>x&&String(x.convertedId)===String(h.id));if(a)a.text=h.name;save();renderGoalHabitTracker2027();renderGoalMaps()})};
+window.setGoalHabitCompletion2027=(h,date,checked)=>{
+ if(!h)return;
+ h.completions=h.completions||{};
+ h.history=Array.isArray(h.history)?h.history:[];
+ const wasDone=!!h.completions[date];
+ if(checked)h.completions[date]=true;else delete h.completions[date];
+ if(wasDone!==!!checked)h.history.push({date,action:checked?"checked":"unchecked",at:new Date().toISOString()});
+ save();
+};
+window.toggleGoalHabit2027=(id,date,checked)=>{const h=data.goalHabits2027.find(x=>String(x.id)===String(id));if(!h)return;window.setGoalHabitCompletion2027(h,date,checked);renderGoalHabitTracker2027();renderDay()};
+window.editGoalHabit2027=id=>{const h=data.goalHabits2027.find(x=>String(x.id)===String(id));if(!h)return;const form='<form><div class="form-grid"><div class="field full"><label>Nome do hábito</label><input name="name" required maxlength="100" value="'+esc(h.name||"")+'"></div><div class="field full"><label>Agrupamento / rotina (opcional)</label><input name="groupName" maxlength="60" value="'+esc(h.groupName||"")+'" placeholder="Ex.: Rotina matinal, Antes de dormir..."><small class="muted">Hábitos com o mesmo nome serão exibidos juntos como um checklist.</small></div><div class="field"><label>Período</label><select name="period"><option value="allday" '+(h.period==="allday"?"selected":"")+'>Dia inteiro</option><option value="morning" '+((h.period||"morning")==="morning"?"selected":"")+'>Manhã</option><option value="afternoon" '+(h.period==="afternoon"?"selected":"")+'>Tarde</option><option value="evening" '+(h.period==="evening"?"selected":"")+'>Noite</option></select></div><div class="field"><label>Frequência</label><select name="frequency"><option value="daily" '+((h.frequency||"weekly")==="daily"?"selected":"")+'>Diária</option><option value="weekly" '+((h.frequency||"weekly")==="weekly"?"selected":"")+'>Semanal</option><option value="monthly" '+(h.frequency==="monthly"?"selected":"")+'>Mensal</option></select></div><div class="field"><label>Meta de realizações</label><input name="targetCount" type="number" min="1" max="31" value="'+(Number(h.targetCount)||1)+'"></div><div class="field full"><label>Dias da semana (para frequência semanal)</label><div class="habit-weekday-options">'+["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"].map((d,i)=>'<label><input type="checkbox" name="weekdays" value="'+i+'" '+((h.weekdays||[]).includes(i)?"checked":"")+'> '+d+'</label>').join("")+'</div></div><div class="field"><label>Dia do mês (para frequência mensal)</label><input name="monthDay" type="number" min="1" max="31" value="'+(h.monthDay||"")+'" placeholder="Ex.: 10"></div><div class="field"><label>Início da vigência</label><input name="habitStartDate" type="date" value="'+esc(h.habitStartDate||"")+'"></div><div class="field"><label>Fim da vigência (opcional)</label><input name="habitEndDate" type="date" value="'+esc(h.habitEndDate||"")+'"></div><div class="field"><label>Horário de início</label><input name="habitStart" type="time" value="'+esc(h.habitStart||"")+'"></div><div class="field"><label>Horário de fim</label><input name="habitEnd" type="time" value="'+esc(h.habitEnd||"")+'"></div><div class="field"><label>Horas planejadas</label><input name="plannedHours" type="number" min="0" max="24" step="0.25" value="'+(h.plannedHours??"")+'" placeholder="Ex.: 1,5"></div><div class="field full"><label>Checklist do hábito (opcional)</label><select name="checklist"><option value="">Nenhum checklist</option>'+data.checklists.map(c=>'<option value="'+esc(c.id)+'" '+(String(h.checklist||"")===String(c.id)?"selected":"")+'>'+esc(c.name)+'</option>').join("")+'</select><small class="muted">O checklist poderá ser preenchido em cada ocorrência no Meu Dia.</small></div></div><div class="toolbar" style="justify-content:space-between;margin-top:16px"><button type="button" class="btn" onclick="window.showGoalHabitHistory2027('${h.id}')">Ver histórico</button><button class="btn primary">Salvar alterações</button></div></form>';openModal("Editar hábito",form,fd=>{h.name=String(fd.get("name")||"").trim();h.groupName=String(fd.get("groupName")||"").trim();h.period=fd.get("period")||"morning";h.frequency=fd.get("frequency")||"weekly";h.targetCount=Math.max(1,Math.min(31,Number(fd.get("targetCount"))||1));h.weekdays=fd.getAll("weekdays").map(Number);h.monthDay=fd.get("monthDay")?Math.max(1,Math.min(31,Number(fd.get("monthDay")))):null;h.habitStartDate=fd.get("habitStartDate")||"";h.habitEndDate=fd.get("habitEndDate")||"";h.habitStart=fd.get("habitStart")||"";h.habitEnd=fd.get("habitEnd")||"";h.plannedHours=fd.get("plannedHours")?Math.max(0,Math.min(24,Number(String(fd.get("plannedHours")).replace(",",".")))):0;h.checklist=fd.get("checklist")||"";const g=data.goalMaps2027.find(x=>x.id===h.goalId),a=g?.pillars?.[h.pillarIndex]?.actions?.find(x=>x&&String(x.convertedId)===String(h.id));if(a)a.text=h.name;save();renderGoalHabitTracker2027();renderGoalMaps()})};
 
+window.showGoalHabitHistory2027=id=>{
+ const h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(id));if(!h)return;
+ const history=Array.isArray(h.history)?h.history:[];
+ const legacy=Object.keys(h.completions||{}).filter(d=>h.completions[d]&&!history.some(x=>x.date===d&&x.action==="checked")).map(date=>({date,action:"checked",at:date+"T12:00:00"}));
+ const rows=[...history,...legacy].sort((a,b)=>String(b.at||b.date).localeCompare(String(a.at||a.date)));
+ openModal("Histórico · "+h.name,rows.length?'<div class="small muted" style="margin-bottom:10px">'+rows.filter(x=>x.action==="checked").length+' marcações registradas</div>'+rows.map(x=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)"><span>'+String(x.date||"").split("-").reverse().join("/")+'</span><strong style="color:'+(x.action==="checked"?"#398052":"#9a6a45")+'">'+(x.action==="checked"?"✓ Concluído":"↶ Desmarcado")+'</strong></div>').join(""):'<div class="board-note">Ainda não há marcações registradas para este hábito.</div>');
+};
 function renderMyRoutines(){
  ensureGoals2027();
  const host=document.getElementById("routineList"),summary=document.getElementById("routineSummary");

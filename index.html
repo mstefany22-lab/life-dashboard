@@ -2398,10 +2398,15 @@ function renderMyRoutines(){
   groups.get(key).habits.push(h);
  });
  const all=[...groups.values()];
- if(summary)summary.innerHTML='<div class="goal-toolbar"><strong>'+all.length+' rotinas</strong><span class="small muted">'+habits.length+' hábitos ativos</span></div>';
+ const groupNames=[...new Set(all.map(g=>g.name))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
+ const selected=window.routineGroupFilter||"";
+ if(summary)summary.innerHTML='<div class="goal-toolbar" style="align-items:end;gap:12px;flex-wrap:wrap"><div><strong>'+all.length+' rotinas</strong><div class="small muted">'+habits.length+' hábitos ativos</div></div><label class="small" style="min-width:220px">Filtrar agrupamento<select id="routineGroupFilter" style="display:block;width:100%;margin-top:5px"><option value="">Todos os agrupamentos</option>'+groupNames.map(n=>'<option value="'+esc(n)+'" '+(n===selected?"selected":"")+'>'+esc(n)+'</option>').join("")+'</select></label></div>';
+ const filtered=selected?all.filter(g=>g.name===selected):all;
+ const filter=document.getElementById("routineGroupFilter");
+ if(filter)filter.onchange=e=>{window.routineGroupFilter=e.target.value;renderMyRoutines()};
  const periodNames={allday:"Dia inteiro",morning:"Manhã",afternoon:"Tarde",evening:"Noite"};
  const freqNames={daily:"Todos os dias",weekly:"Semanal",monthly:"Mensal",specific:"Dias definidos"};
- host.innerHTML=all.length?all.map(g=>{
+ host.innerHTML=filtered.length?filtered.map(g=>{
   const rows=g.habits.map(h=>{
    const days=(h.weekdays||[]).map(i=>["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][i]).join(", ");
    const recurrence=freqNames[h.frequency||"specific"]+(h.frequency==="weekly"&&days?" · "+days:"")+(h.frequency==="monthly"&&h.monthDay?" · Dia "+h.monthDay:"");
@@ -2410,7 +2415,7 @@ function renderMyRoutines(){
    return '<div class="recurring-card" style="margin-top:8px"><div class="recurring-color"></div><div class="recurring-main"><strong>'+esc(h.name)+'</strong><div class="recurring-meta"><span>'+esc(recurrence)+'</span><span>'+esc(time)+'</span><span>'+esc(range)+'</span><span>Meta: '+(Number(h.targetCount)||1)+'x</span></div></div><div class="recurring-actions"><button type="button" onclick="window.editGoalHabit2027(\''+h.id+'\')">Editar</button><button type="button" onclick="window.archiveGoalHabit2027(\''+h.id+'\')">Arquivar</button></div></div>';
   }).join("");
   return '<section class="card" style="padding:15px;margin-bottom:12px"><div class="section-head" style="margin:0 0 8px"><div><h3 style="margin:0">'+esc(g.name)+'</h3><p class="small muted" style="margin:4px 0 0">'+esc(periodNames[g.period]||g.period)+' · '+g.habits.length+' hábitos</p></div></div>'+rows+'</section>';
- }).join(""):'<div class="board-note">Nenhuma rotina cadastrada. Edite um hábito em Meus Hábitos e informe o nome do agrupamento.</div>';
+ }).join(""):(all.length?'<div class="board-note">Nenhuma atividade encontrada neste agrupamento.</div>':'<div class="board-note">Nenhuma rotina cadastrada. Edite um hábito em Meus Hábitos e informe o nome do agrupamento.</div>');
 }
 window.openGoalHabitChecklist2027=(id,date)=>{
  const h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(id));if(!h)return;

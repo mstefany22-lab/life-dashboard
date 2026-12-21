@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&display=swap" rel="stylesheet">
-<title>Life Dashboard — V60</title>
+<title>Life Dashboard — V62</title>
 <style>
 :root{
  --bg:#F5F7FA;--surface:#FFFFFF;--surface2:#EAF0F6;--ink:#243247;--muted:#66758A;
@@ -1264,7 +1264,20 @@ function renderDay(){
  const projectFixed=allProjectActions().filter(a=>(a.plannedDate||a.start)===d&&a.status!=="Cancelada").map(a=>({...a,kind:"project",actionId:a.id,projectId:a.projectId||"independent",pillar:Number(a.pillar)||0}));
  const exerciseFixed=(data.exerciseActivities||[]).filter(a=>(a.days||[]).includes(dateObj.getDay())).map(a=>({...a,kind:"exercise",status:(a.completedDates||[]).includes(d)?"Concluída":"Pendente"}));
  const weeklyHabitFixed=(data.goalHabits2027||[]).filter(h=>!h.archived&&(h.frequency||"specific")==="weekly"&&(h.weekdays||[]).includes(dateObj.getDay())).map(h=>({...h,kind:"habit",start:h.habitStart||"",end:h.habitEnd||"",plannedHours:Number(h.plannedHours)||0,actual:Number((h.actualByDate||{})[d])||0,status:h.completions&&h.completions[d]?"Concluída":"Pendente",pillarName:h.pillarName||"Sem pilar"}));
- const fixed=[...personal,...recurring,...projectFixed,...exerciseFixed,...weeklyHabitFixed].sort((a,b)=>(a.start||a.startTime||"").localeCompare(b.start||b.startTime||""));
+ // Cada agrupamento de hábitos diários também aparece como uma atividade única no Meu Dia.
+ const dailyGroupsMap=new Map();
+ (data.goalHabits2027||[]).filter(h=>!h.archived&&(h.frequency||"specific")==="daily").forEach(h=>{
+  const groupName=String(h.groupName||"").trim()||"Outros hábitos";
+  const key=(h.period||"morning")+"::"+groupName;
+  if(!dailyGroupsMap.has(key))dailyGroupsMap.set(key,{id:"habit-group-"+key,kind:"habitGroup",name:groupName,period:h.period||"morning",habits:[]});
+  dailyGroupsMap.get(key).habits.push(h);
+ });
+ const dailyHabitGroups=[...dailyGroupsMap.values()].map(g=>{
+  const times=g.habits.map(h=>({start:h.habitStart||"",end:h.habitEnd||""})).filter(x=>x.start);
+  const starts=times.map(x=>x.start).sort(),ends=times.map(x=>x.end).filter(Boolean).sort();
+  return {...g,start:starts[0]||"",end:ends[ends.length-1]||"",status:g.habits.length&&g.habits.every(h=>h.completions&&h.completions[d])?"Concluída":"Pendente"};
+ });
+ const fixed=[...personal,...recurring,...projectFixed,...exerciseFixed,...weeklyHabitFixed,...dailyHabitGroups].sort((a,b)=>(a.start||a.startTime||"").localeCompare(b.start||b.startTime||""));
  const host=document.getElementById("dayFixedActivities");
  function card(a){
   const pidx=Number(a.pillar)||0;
@@ -1272,6 +1285,14 @@ function renderDay(){
   const endTime=a.end||a.endTime||"";
   const time=startTime&&endTime?startTime+" – "+endTime:startTime||"—";
   const done=a.status==="Concluída";
+  if(a.kind==="habitGroup"){
+   const completed=a.habits.filter(h=>h.completions&&h.completions[d]).length;
+   const items=a.habits.map(h=>{
+    const checked=!!(h.completions&&h.completions[d]);
+    return '<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-top:1px solid var(--line)"><input type="checkbox" '+(checked?"checked":"")+' onchange="window.toggleGoalHabit2027(\\''+h.id+'\\',\\''+d+'\\',this.checked)" style="width:17px;height:17px;accent-color:var(--sage)"><span style="flex:1;'+(checked?'text-decoration:line-through;opacity:.6':'')+'">'+esc(h.name)+'</span><button type="button" class="day-fixed-edit" onclick="window.editGoalHabit2027(\\''+h.id+'\\')">Editar</button></div>';
+   }).join("");
+   return '<article class="day-fixed-row '+(done?"done":"")+'"><div class="day-fixed-time">'+esc(a.start&&a.end?a.start+" – "+a.end:a.start||"—")+'</div><div class="day-fixed-main"><strong>'+esc(a.name)+'</strong><div class="meta">Rotina de hábitos · '+completed+'/'+a.habits.length+' concluídos</div><details style="margin-top:7px"><summary style="cursor:pointer;color:#527da8;font-size:12px">Ver hábitos da rotina</summary>'+items+'</details></div><div class="day-fixed-controls"><label class="day-fixed-check"><input type="checkbox" '+(done?"checked":"")+' onchange="window.setHabitGroupDone(\\''+a.id+'\\',\\''+d+'\\',this.checked)"><span>Concluída</span></label></div></article>';
+  }
   const plannedValue=a.kind==="exercise"?(Number(a.minutes)||30)/60:a.kind==="project"?Number(a.plannedHours??a.estimate??0):a.kind==="habit"?(Number(a.plannedHours)||duration(a)):duration(a);
   const actualValue=a.kind==="exercise"?(Number(a.actual)||0):Number(a.actual)||0;
   const meta=a.kind==="project"?(a.projectName||"Sem projeto")+" · "+(pillars[pidx]||"Sem pilar")+" · "+Number(a.plannedHours??a.estimate??0).toLocaleString("pt-BR")+"h planejadas":a.kind==="exercise"?(a.category||"Exercício")+" · "+(Number(a.minutes)||30)+" min · Recorrente":a.kind==="habit"?(a.pillarName||"Sem pilar")+" · Hábito semanal"+(plannedValue?" · "+plannedValue.toLocaleString("pt-BR")+"h planejadas":""):(pillars[pidx]||"Sem pilar")+(a.kind==="recurring"?" · Recorrente":"")+(plannedValue?" · "+plannedValue.toLocaleString("pt-BR")+"h planejadas":"");
@@ -1317,6 +1338,15 @@ window.setFixedActual=(kind,id,value)=>{
  if(kind==="habit"){const h=(data.goalHabits2027||[]).find(x=>String(x.id)===String(id));if(h){h.actualByDate=h.actualByDate||{};h.actualByDate[document.getElementById("dayDate").value||today]=parsed;save();renderDay();return}}
  if(!target)return;
  target.actual=parsed;save();renderDay();
+};
+window.setHabitGroupDone=(groupId,date,checked)=>{
+ const prefix=String(groupId).slice("habit-group-".length),split=prefix.indexOf("::");
+ const period=prefix.slice(0,split),groupName=prefix.slice(split+2);
+ (data.goalHabits2027||[]).filter(h=>!h.archived&&(h.frequency||"specific")==="daily"&&(h.period||"morning")===period&&(String(h.groupName||"").trim()||"Outros hábitos")===groupName).forEach(h=>{
+  h.completions=h.completions||{};
+  if(checked)h.completions[date]=true;else delete h.completions[date];
+ });
+ save();renderDay();if(typeof renderGoalHabitTracker2027==="function")renderGoalHabitTracker2027();
 };
 window.setFixedDone=(kind,id,date,checked)=>{
  if(kind==="personal"){
